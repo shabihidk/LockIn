@@ -30,14 +30,14 @@ export function PrivateNotesBox({
   }
 
   return (
-    <div className="space-y-2 rounded-xl border border-slate-200 bg-slate-50 p-3">
+    <div className="space-y-2.5 rounded-xl border border-amber-500/20 bg-amber-500/[0.03] p-3.5">
       <div className="flex items-center justify-between gap-2">
-        <span className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-700">
-          <Lock className="h-3.5 w-3.5 text-slate-500" />
+        <span className="inline-flex items-center gap-1.5 text-xs font-medium text-amber-200/90">
+          <Lock className="h-3.5 w-3.5 text-amber-400" />
           Private Notes
         </span>
-        <span className="text-[11px] text-slate-400">
-          Owner-only (RLS locked, not in Realtime)
+        <span className="text-[11px] text-zinc-500">
+          Owner-only · Excluded from Realtime
         </span>
       </div>
 
@@ -49,19 +49,19 @@ export function PrivateNotesBox({
           setBody(e.target.value);
           setStatus(null);
         }}
-        placeholder="Personal reflections, referee follow-ups, scholarship essays..."
-        className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs text-slate-800"
+        placeholder="Personal reflections, referee follow-ups, essay angles..."
+        className="w-full rounded-lg border border-white/10 bg-zinc-950 px-3 py-2 text-xs text-zinc-100 placeholder:text-zinc-500 outline-hidden focus:border-amber-400/50"
       />
 
       <div className="flex items-center justify-between">
-        <span className="text-[11px] text-emerald-700">
-          {error ? <span className="text-rose-600">{error}</span> : status}
+        <span className="text-[11px] text-emerald-400">
+          {error ? <span className="text-rose-400">{error}</span> : status}
         </span>
         <button
           type="button"
           disabled={saving}
           onClick={handleSave}
-          className="inline-flex items-center gap-1 rounded-lg bg-slate-900 px-3 py-1 text-xs font-medium text-white hover:bg-slate-800 disabled:opacity-60"
+          className="inline-flex items-center gap-1.5 rounded-lg border border-white/10 bg-white/[0.06] px-3 py-1 text-xs font-medium text-zinc-100 transition hover:bg-white/[0.1] disabled:opacity-50"
         >
           <Save className="h-3 w-3" />
           {saving ? "Saving..." : "Save Private Note"}

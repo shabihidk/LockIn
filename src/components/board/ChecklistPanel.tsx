@@ -78,22 +78,22 @@ export function ChecklistPanel({
 
   return (
     <div className="space-y-3">
-      <div className="flex items-center justify-between text-xs">
-        <span className="font-medium text-slate-700">
+      <div className="flex items-center justify-between text-xs tabular-nums">
+        <span className="font-medium text-zinc-300">
           Checklist ({progress.done}/{progress.total})
         </span>
-        <span className="text-slate-500">{progress.percent}%</span>
+        <span className="text-zinc-500">{progress.percent}%</span>
       </div>
 
-      <div className="h-1.5 w-full overflow-hidden rounded-full bg-slate-100">
+      <div className="h-1.5 w-full overflow-hidden rounded-full bg-zinc-950">
         <div
-          className="h-full rounded-full bg-slate-900 transition-all"
+          className="h-full rounded-full bg-emerald-400 transition-all"
           style={{ width: `${progress.percent}%` }}
         />
       </div>
 
       {error && (
-        <p role="alert" className="text-xs text-rose-600">
+        <p role="alert" className="text-xs text-rose-400">
           {error}
         </p>
       )}
@@ -102,7 +102,7 @@ export function ChecklistPanel({
         {items.map((item) => (
           <li
             key={item.id}
-            className="flex items-center justify-between gap-2 rounded-lg border border-slate-100 bg-slate-50/60 px-2.5 py-1.5 text-xs"
+            className="flex items-center justify-between gap-2 rounded-lg border border-white/5 bg-zinc-950/60 px-2.5 py-1.5 text-xs"
           >
             <label className="flex flex-1 cursor-pointer items-center gap-2">
               <input
@@ -110,9 +110,13 @@ export function ChecklistPanel({
                 checked={item.is_done}
                 disabled={!editable || busyId === item.id}
                 onChange={() => void handleToggle(item)}
-                className="h-3.5 w-3.5 rounded border-slate-300"
+                className="h-3.5 w-3.5 rounded border-white/20 bg-zinc-950 accent-emerald-400"
               />
-              <span className={item.is_done ? "text-slate-400 line-through" : "text-slate-800"}>
+              <span
+                className={
+                  item.is_done ? "text-zinc-500 line-through" : "text-zinc-200"
+                }
+              >
                 {item.label}
               </span>
             </label>
@@ -122,7 +126,7 @@ export function ChecklistPanel({
                 disabled={busyId === item.id}
                 onClick={() => void handleDelete(item.id)}
                 aria-label={`Remove ${item.label}`}
-                className="text-slate-400 hover:text-rose-600"
+                className="text-zinc-500 hover:text-rose-400"
               >
                 <Trash2 className="h-3.5 w-3.5" />
               </button>
@@ -137,7 +141,7 @@ export function ChecklistPanel({
             value={newKey}
             onChange={(e) => setNewKey(e.target.value as "custom" | "lor")}
             aria-label="Checklist item type"
-            className="rounded-lg border border-slate-200 bg-white px-2 py-1 text-xs text-slate-700"
+            className="rounded-lg border border-white/10 bg-zinc-950 px-2 py-1 text-xs text-zinc-300 outline-hidden"
           >
             <option value="custom">Custom</option>
             <option value="lor">LOR</option>
@@ -146,14 +150,14 @@ export function ChecklistPanel({
             type="text"
             value={newLabel}
             onChange={(e) => setNewLabel(e.target.value)}
-            placeholder="Add item..."
+            placeholder="Add checklist item..."
             maxLength={120}
-            className="min-w-0 flex-1 rounded-lg border border-slate-200 px-2.5 py-1 text-xs"
+            className="min-w-0 flex-1 rounded-lg border border-white/10 bg-zinc-950 px-2.5 py-1 text-xs text-zinc-100 placeholder:text-zinc-500 outline-hidden"
           />
           <button
             type="submit"
             disabled={adding || !newLabel.trim()}
-            className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-50"
+            className="inline-flex items-center gap-1 rounded-lg border border-white/10 bg-white/[0.04] px-2.5 py-1 text-xs font-medium text-zinc-200 hover:bg-white/[0.08] disabled:opacity-40"
           >
             <Plus className="h-3 w-3" />
             Add

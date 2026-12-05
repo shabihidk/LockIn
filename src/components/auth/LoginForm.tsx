@@ -6,8 +6,8 @@ import { Lock, LogIn } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 
 const ERROR_MESSAGES: Record<string, string> = {
-  unauthorized: "Access denied. This hub is locked to the 2 allowlisted accounts only.",
-  auth_failed: "Authentication failed. Please verify your email and password.",
+  unauthorized: "Access denied. This hub is locked to its 2 allowlisted members.",
+  auth_failed: "Authentication failed. Please check your email and password.",
   missing_code: "Missing authentication callback code.",
   config: "Supabase environment variables are not configured.",
 };
@@ -51,21 +51,21 @@ export function LoginForm({ initialError }: { initialError?: string }) {
   }
 
   return (
-    <div className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-8 shadow-sm">
+    <div className="w-full max-w-sm rounded-2xl border border-white/10 bg-[#111114] p-7 shadow-2xl">
       <div className="mb-6 flex items-center gap-3">
-        <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-slate-900 text-white">
-          <Lock className="h-5 w-5" />
+        <div className="flex h-10 w-10 items-center justify-center rounded-xl border border-indigo-500/30 bg-indigo-500/15 text-indigo-300">
+          <Lock className="h-4 w-4" />
         </div>
         <div>
-          <h1 className="text-xl font-semibold text-slate-900">LockIn</h1>
-          <p className="text-xs text-slate-500">Private 2-user university &amp; relocation hub</p>
+          <h1 className="text-lg font-semibold tracking-tight text-zinc-100">LockIn</h1>
+          <p className="text-xs text-zinc-400">Private university &amp; relocation workspace</p>
         </div>
       </div>
 
       {error && (
         <div
           role="alert"
-          className="mb-4 rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-sm text-rose-700"
+          className="mb-4 rounded-xl border border-rose-500/30 bg-rose-500/10 px-3.5 py-2.5 text-xs text-rose-300"
         >
           {error}
         </div>
@@ -73,7 +73,7 @@ export function LoginForm({ initialError }: { initialError?: string }) {
 
       <form onSubmit={handleSubmit} className="space-y-4">
         <div>
-          <label htmlFor="email" className="mb-1.5 block text-sm font-medium text-slate-700">
+          <label htmlFor="email" className="mb-1.5 block text-xs font-medium text-zinc-300">
             Email
           </label>
           <input
@@ -84,12 +84,12 @@ export function LoginForm({ initialError }: { initialError?: string }) {
             value={email}
             onChange={(e) => setEmail(e.target.value)}
             placeholder="you@example.com"
-            className="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm text-slate-900 outline-hidden transition focus:border-slate-900 focus:ring-2 focus:ring-slate-900/10"
+            className="w-full rounded-xl border border-white/10 bg-zinc-950 px-3.5 py-2.5 text-sm text-zinc-100 placeholder:text-zinc-500 outline-hidden transition focus:border-indigo-500/70 focus:ring-2 focus:ring-indigo-500/20"
           />
         </div>
 
         <div>
-          <label htmlFor="password" className="mb-1.5 block text-sm font-medium text-slate-700">
+          <label htmlFor="password" className="mb-1.5 block text-xs font-medium text-zinc-300">
             Password
           </label>
           <input
@@ -100,22 +100,22 @@ export function LoginForm({ initialError }: { initialError?: string }) {
             value={password}
             onChange={(e) => setPassword(e.target.value)}
             placeholder="••••••••"
-            className="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm text-slate-900 outline-hidden transition focus:border-slate-900 focus:ring-2 focus:ring-slate-900/10"
+            className="w-full rounded-xl border border-white/10 bg-zinc-950 px-3.5 py-2.5 text-sm text-zinc-100 placeholder:text-zinc-500 outline-hidden transition focus:border-indigo-500/70 focus:ring-2 focus:ring-indigo-500/20"
           />
         </div>
 
         <button
           type="submit"
           disabled={submitting}
-          className="flex w-full items-center justify-center gap-2 rounded-xl bg-slate-900 px-4 py-2.5 text-sm font-medium text-white transition hover:bg-slate-800 disabled:opacity-60"
+          className="mt-2 flex w-full items-center justify-center gap-2 rounded-xl bg-zinc-100 px-4 py-2.5 text-sm font-medium text-zinc-950 transition hover:bg-white disabled:opacity-50"
         >
           <LogIn className="h-4 w-4" />
           {submitting ? "Signing in..." : "Sign in"}
         </button>
       </form>
 
-      <p className="mt-5 text-center text-xs text-slate-400">
-        Invite-only workspace. Public registration is disabled.
+      <p className="mt-6 text-center text-[11px] text-zinc-500">
+        Invite-only · Public sign-up is disabled
       </p>
     </div>
   );

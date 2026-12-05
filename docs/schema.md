@@ -1036,6 +1036,11 @@ create policy owner_del on public.application_checklists for delete to authentic
 -- ---------- Private notes: owner-only, including SELECT ----------
 create policy owner_all on public.application_private_notes for all to authenticated
   using (user_id = (select auth.uid())) with check (user_id = (select auth.uid()));
+
+-- ---------- User Documents Vault (0002_user_documents.sql) ----------
+-- Private bucket `user-documents` (public=false, 10MB max, PDF/DOC/DOCX/PNG/JPEG) + public.user_documents:
+-- Restrictive `allowlist_gate`, owner-only INSERT/UPDATE/DELETE, SELECT when `user_id = auth.uid() OR is_shared_with_partner = true`,
+-- and matching `storage.objects` policies scoped to folder `<user_id>/...` (served exclusively via short-lived signed URLs).
 ```
 
 ### 3.3 Layered 2-user lock

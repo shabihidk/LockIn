@@ -17,12 +17,12 @@ export function UniversityCard({
   const isShortlisted = Boolean(university.shortlist_item_id);
 
   return (
-    <article className="flex flex-col justify-between rounded-2xl border border-slate-200 bg-white p-5 shadow-2xs transition hover:border-slate-300">
+    <article className="group flex flex-col justify-between rounded-2xl border border-white/10 bg-[#111114] p-5 shadow-[0_1px_0_0_rgba(255,255,255,0.04)_inset] transition hover:border-white/20">
       <div>
         <div className="mb-2 flex items-start justify-between gap-3">
           <Link
             href={`/universities/${university.id}`}
-            className="text-base font-semibold text-slate-900 hover:underline"
+            className="text-sm font-semibold leading-snug text-zinc-100 transition group-hover:text-indigo-300"
           >
             {university.name}
           </Link>
@@ -30,42 +30,47 @@ export function UniversityCard({
         </div>
 
         {university.aliases.length > 0 && (
-          <p className="mb-2 line-clamp-1 text-xs text-slate-500">
-            Also known as: {university.aliases.slice(0, 4).join(", ")}
+          <p className="mb-2.5 line-clamp-1 text-xs text-zinc-500">
+            {university.aliases.slice(0, 4).join(" · ")}
           </p>
         )}
 
-        <div className="mt-2 flex flex-wrap items-center gap-2 text-xs text-slate-600">
-          <span className="inline-flex items-center gap-1">
-            <MapPin className="h-3.5 w-3.5 text-slate-400" />
+        <div className="mt-2 flex flex-wrap items-center gap-2 text-xs text-zinc-400">
+          <span className="inline-flex items-center gap-1.5">
+            <MapPin className="h-3.5 w-3.5 shrink-0 text-zinc-500" />
             {university.city_name ? (
-              `${university.city_name}, ${university.country_name ?? university.country_id}`
-            ) : (
               <span>
-                {university.country_name ?? university.country_id}{" "}
-                <ToneBadge tone="warn">City not set</ToneBadge>
+                {university.city_name},{" "}
+                <span className="text-zinc-500">
+                  {university.country_name ?? university.country_id}
+                </span>
+              </span>
+            ) : (
+              <span className="inline-flex items-center gap-1.5">
+                {university.country_name ?? university.country_id}
+                <ToneBadge tone="warn">City required</ToneBadge>
               </span>
             )}
           </span>
         </div>
       </div>
 
-      <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-3">
+      <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-white/10 pt-3.5">
         <div className="flex items-center gap-3">
           <Link
             href={`/universities/${university.id}`}
-            className="text-xs font-medium text-slate-700 hover:text-slate-900 hover:underline"
+            className="text-xs font-medium text-zinc-300 transition hover:text-white"
           >
-            View profile
+            Open profile
           </Link>
           {university.website_url && (
             <a
               href={university.website_url}
               target="_blank"
               rel="noreferrer"
-              className="inline-flex items-center gap-1 text-xs text-slate-500 hover:text-slate-800"
+              className="inline-flex items-center gap-1 text-xs text-zinc-500 transition hover:text-zinc-300"
             >
-              Site <ExternalLink className="h-3 w-3" />
+              Website <ExternalLink className="h-3 w-3" />
             </a>
           )}
         </div>
@@ -73,7 +78,7 @@ export function UniversityCard({
         {isShortlisted ? (
           <Link
             href="/city-plans"
-            className="inline-flex items-center gap-1 rounded-lg border border-emerald-200 bg-emerald-50 px-2.5 py-1.5 text-xs font-medium text-emerald-700"
+            className="inline-flex items-center gap-1.5 rounded-lg border border-emerald-500/25 bg-emerald-500/10 px-2.5 py-1.5 text-xs font-medium text-emerald-300 transition hover:bg-emerald-500/20"
           >
             <Check className="h-3.5 w-3.5" />
             Shortlisted
@@ -83,10 +88,10 @@ export function UniversityCard({
             type="button"
             disabled={shortlisting}
             onClick={() => onShortlist(university)}
-            className="inline-flex items-center gap-1 rounded-lg bg-slate-900 px-3 py-1.5 text-xs font-medium text-white transition hover:bg-slate-800 disabled:opacity-50"
+            className="inline-flex items-center gap-1 rounded-lg bg-zinc-100 px-3 py-1.5 text-xs font-medium text-zinc-950 transition hover:bg-white disabled:opacity-50"
           >
             <Plus className="h-3.5 w-3.5" />
-            {shortlisting ? "Adding..." : "Add to Shortlist"}
+            {shortlisting ? "Adding..." : "Shortlist"}
           </button>
         )}
       </div>

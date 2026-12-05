@@ -53,6 +53,7 @@ export interface CountrySeedRow {
 }
 
 export interface CitySeedRow {
+  cityKey: string; // country_id:name_norm:admin1_code
   country_id: string;
   name: string;
   name_norm: string;
@@ -69,7 +70,7 @@ export interface UniversitySeedRow {
   name_norm: string;
   aliases: string[];
   country_id: string;
-  cityKey: string | null; // maps to city geonames_id or country:name_norm:admin1_code
+  cityKey: string | null;
   website_url: string | null;
   domains: string[];
   source: "seed_ror" | "seed_hipo" | "seed_ror_hipo";
@@ -79,6 +80,7 @@ export interface DedupeStats {
   countriesCount: number;
   citiesCount: number;
   rorEducationCount: number;
+  rorMergedSameCityName: number;
   hipoTotalCount: number;
   hipoMergedByDomain: number;
   hipoMergedByName: number;
@@ -106,11 +108,12 @@ const GENERIC_HOSTS = new Set([
   "github.io",
   "wixsite.com",
   "weebly.com",
+  "google.com",
 ]);
 
 /**
- * Matches SQL `public.normalize_text(input)`:
- * NFD accent-fold (keeping non-Latin characters), lowercase, punctuation/whitespace -> single space.
+ * Matches SQL `public.normalize_text(input)` in Postgres:
+ * NFD accent-fold, lowercase, collapse punctuation/symbols/whitespace into single spaces.
  */
 export function normalizeText(input: string | null | undefined): string | null {
   if (!input) return null;
@@ -137,7 +140,7 @@ export function normalizeDomain(raw: string | null | undefined): string | null {
     candidate = candidate.split("/")[0].split(":")[0];
   }
   candidate = candidate.replace(/^www\./, "").replace(/\.$/, "");
-  if (!candidate || !candidate.includes(".")) return null;
+  if (!candidate || !candidate.includes(".") || candidate.length > 253) return null;
   return candidate;
 }
 
@@ -175,14 +178,99 @@ function sanitizeHttpUrl(raw: string | null | undefined): string | null {
   }
 }
 
+const COUNTRY_ALIASES: Record<string, string[]> = {
+  AE: ["UAE", "Emirates"],
+  CH: ["Schweiz", "Suisse"],
+  CN: ["PRC"],
+  CZ: ["Czechia"],
+  DE: ["Deutschland"],
+  ES: ["Espana", "España"],
+  FI: ["Suomi"],
+  GB: ["UK", "Great Britain", "England", "Scotland", "Wales"],
+  IE: ["Eire"],
+  JP: ["Nippon"],
+  KR: ["South Korea", "ROK"],
+  NL: ["Holland", "Nederland"],
+  NZ: ["Aotearoa"],
+  SE: ["Sverige"],
+  TR: ["Turkiye", "Türkiye"],
+  US: ["USA", "United States of America", "America"],
+};
+
+const BASELINE_ISO_COUNTRIES: Array<[string, string]> = [
+  ["AD", "Andorra"], ["AE", "United Arab Emirates"], ["AF", "Afghanistan"], ["AG", "Antigua and Barbuda"],
+  ["AL", "Albania"], ["AM", "Armenia"], ["AO", "Angola"], ["AR", "Argentina"], ["AT", "Austria"],
+  ["AU", "Australia"], ["AZ", "Azerbaijan"], ["BA", "Bosnia and Herzegovina"], ["BB", "Barbados"],
+  ["BD", "Bangladesh"], ["BE", "Belgium"], ["BF", "Burkina Faso"], ["BG", "Bulgaria"], ["BH", "Bahrain"],
+  ["BI", "Burundi"], ["BJ", "Benin"], ["BN", "Brunei"], ["BO", "Bolivia"], ["BR", "Brazil"],
+  ["BS", "Bahamas"], ["BT", "Bhutan"], ["BW", "Botswana"], ["BY", "Belarus"], ["BZ", "Belize"],
+  ["CA", "Canada"], ["CD", "DR Congo"], ["CF", "Central African Republic"], ["CG", "Congo"],
+  ["CH", "Switzerland"], ["CI", "Côte d'Ivoire"], ["CL", "Chile"], ["CM", "Cameroon"], ["CN", "China"],
+  ["CO", "Colombia"], ["CR", "Costa Rica"], ["CU", "Cuba"], ["CV", "Cabo Verde"], ["CY", "Cyprus"],
+  ["CZ", "Czech Republic"], ["DE", "Germany"], ["DJ", "Djibouti"], ["DK", "Denmark"], ["DM", "Dominica"],
+  ["DO", "Dominican Republic"], ["DZ", "Algeria"], ["EC", "Ecuador"], ["EE", "Estonia"], ["EG", "Egypt"],
+  ["ER", "Eritrea"], ["ES", "Spain"], ["ET", "Ethiopia"], ["FI", "Finland"], ["FJ", "Fiji"],
+  ["FR", "France"], ["GA", "Gabon"], ["GB", "United Kingdom"], ["GD", "Grenada"], ["GE", "Georgia"],
+  ["GH", "Ghana"], ["GM", "Gambia"], ["GN", "Guinea"], ["GQ", "Equatorial Guinea"], ["GR", "Greece"],
+  ["GT", "Guatemala"], ["GW", "Guinea-Bissau"], ["GY", "Guyana"], ["HK", "Hong Kong"], ["HN", "Honduras"],
+  ["HR", "Croatia"], ["HT", "Haiti"], ["HU", "Hungary"], ["ID", "Indonesia"], ["IE", "Ireland"],
+  ["IL", "Israel"], ["IN", "India"], ["IQ", "Iraq"], ["IR", "Iran"], ["IS", "Iceland"], ["IT", "Italy"],
+  ["JM", "Jamaica"], ["JO", "Jordan"], ["JP", "Japan"], ["KE", "Kenya"], ["KG", "Kyrgyzstan"],
+  ["KH", "Cambodia"], ["KI", "Kiribati"], ["KM", "Comoros"], ["KN", "Saint Kitts and Nevis"],
+  ["KR", "South Korea"], ["KW", "Kuwait"], ["KZ", "Kazakhstan"], ["LA", "Laos"], ["LB", "Lebanon"],
+  ["LC", "Saint Lucia"], ["LI", "Liechtenstein"], ["LK", "Sri Lanka"], ["LR", "Liberia"], ["LS", "Lesotho"],
+  ["LT", "Lithuania"], ["LU", "Luxembourg"], ["LV", "Latvia"], ["LY", "Libya"], ["MA", "Morocco"],
+  ["MC", "Monaco"], ["MD", "Moldova"], ["ME", "Montenegro"], ["MG", "Madagascar"], ["MK", "North Macedonia"],
+  ["ML", "Mali"], ["MM", "Myanmar"], ["MN", "Mongolia"], ["MO", "Macao"], ["MR", "Mauritania"],
+  ["MT", "Malta"], ["MU", "Mauritius"], ["MV", "Maldives"], ["MW", "Malawi"], ["MX", "Mexico"],
+  ["MY", "Malaysia"], ["MZ", "Mozambique"], ["NA", "Namibia"], ["NE", "Niger"], ["NG", "Nigeria"],
+  ["NI", "Nicaragua"], ["NL", "Netherlands"], ["NO", "Norway"], ["NP", "Nepal"], ["NZ", "New Zealand"],
+  ["OM", "Oman"], ["PA", "Panama"], ["PE", "Peru"], ["PG", "Papua New Guinea"], ["PH", "Philippines"],
+  ["PK", "Pakistan"], ["PL", "Poland"], ["PR", "Puerto Rico"], ["PS", "Palestine"], ["PT", "Portugal"],
+  ["PY", "Paraguay"], ["QA", "Qatar"], ["RO", "Romania"], ["RS", "Serbia"], ["RU", "Russia"],
+  ["RW", "Rwanda"], ["SA", "Saudi Arabia"], ["SB", "Solomon Islands"], ["SC", "Seychelles"],
+  ["SD", "Sudan"], ["SE", "Sweden"], ["SG", "Singapore"], ["SI", "Slovenia"], ["SK", "Slovakia"],
+  ["SL", "Sierra Leone"], ["SM", "San Marino"], ["SN", "Senegal"], ["SO", "Somalia"], ["SR", "Suriname"],
+  ["SS", "South Sudan"], ["SV", "El Salvador"], ["SY", "Syria"], ["SZ", "Eswatini"], ["TD", "Chad"],
+  ["TG", "Togo"], ["TH", "Thailand"], ["TJ", "Tajikistan"], ["TL", "Timor-Leste"], ["TM", "Turkmenistan"],
+  ["TN", "Tunisia"], ["TO", "Tonga"], ["TR", "Turkey"], ["TT", "Trinidad and Tobago"], ["TW", "Taiwan"],
+  ["TZ", "Tanzania"], ["UA", "Ukraine"], ["UG", "Uganda"], ["US", "United States"], ["UY", "Uruguay"],
+  ["UZ", "Uzbekistan"], ["VA", "Vatican City"], ["VC", "Saint Vincent and the Grenadines"],
+  ["VE", "Venezuela"], ["VN", "Vietnam"], ["VU", "Vanuatu"], ["WS", "Samoa"], ["XK", "Kosovo"],
+  ["YE", "Yemen"], ["ZA", "South Africa"], ["ZM", "Zambia"], ["ZW", "Zimbabwe"],
+];
+
+export function buildBaselineCountries(
+  countryCurrencies: Record<string, string> = {}
+): CountrySeedRow[] {
+  return BASELINE_ISO_COUNTRIES.map(([id, name]) => ({
+    id,
+    name,
+    aliases: COUNTRY_ALIASES[id] ?? [],
+    currency_code: countryCurrencies[id] ?? null,
+    continent_code: null,
+  }));
+}
+
 export function dedupeRorAndHipo(
   rorRecords: RorRecord[],
   hipoRecords: HipoRecord[],
-  countryCurrencies: Record<string, string> = {}
+  countryCurrencies: Record<string, string> = {},
+  includeBaselineCountries = false
 ): DedupeResult {
   const countryMap = new Map<string, CountrySeedRow>();
+  if (includeBaselineCountries) {
+    for (const c of buildBaselineCountries(countryCurrencies)) {
+      countryMap.set(c.id, c);
+    }
+  }
+
   const cityMap = new Map<string, CitySeedRow>();
+  const usedGeonamesIds = new Set<number>();
   const universities: UniversitySeedRow[] = [];
+
+  // Keyed by `${countryId}:${cityKey ?? "NULL"}:${nameNorm}` to match SQL `universities_dedupe_uq`
+  const uniLocationNameIndex = new Map<string, number>();
 
   const domainCounts = new Map<string, number>();
   const domainFirstOwner = new Map<string, number>();
@@ -190,6 +278,7 @@ export function dedupeRorAndHipo(
   const nameFirstOwner = new Map<string, number>();
 
   let rorEducationCount = 0;
+  let rorMergedSameCityName = 0;
   let skippedMalformed = 0;
 
   // Pass 1: ROR v2 primary ingestion
@@ -207,21 +296,31 @@ export function dedupeRorAndHipo(
     const geo = primaryLoc?.geonames_details;
     const countryId = geo?.country_code?.trim().toUpperCase();
 
-    if (!rorId || !primaryName || !nameNorm || !countryId || !/^[A-Z]{2}$/.test(countryId)) {
+    if (
+      !rorId ||
+      !primaryName ||
+      primaryName.length < 2 ||
+      !nameNorm ||
+      !countryId ||
+      !/^[A-Z]{2}$/.test(countryId)
+    ) {
       skippedMalformed += 1;
       continue;
     }
 
     rorEducationCount += 1;
 
-    if (!countryMap.has(countryId)) {
+    const existingCountry = countryMap.get(countryId);
+    if (!existingCountry) {
       countryMap.set(countryId, {
         id: countryId,
         name: geo?.country_name?.trim() || countryId,
-        aliases: [],
+        aliases: COUNTRY_ALIASES[countryId] ?? [],
         currency_code: countryCurrencies[countryId] ?? null,
         continent_code: geo?.continent_code?.trim().toUpperCase() || null,
       });
+    } else if (!existingCountry.continent_code && geo?.continent_code) {
+      existingCountry.continent_code = geo.continent_code.trim().toUpperCase();
     }
 
     let cityKey: string | null = null;
@@ -229,12 +328,17 @@ export function dedupeRorAndHipo(
     const cityNorm = normalizeText(cityName);
     if (cityName && cityNorm) {
       const admin1Code = geo?.country_subdivision_code?.trim() || null;
-      const geonamesId = typeof primaryLoc?.geonames_id === "number" ? primaryLoc.geonames_id : null;
-      cityKey = geonamesId
-        ? `geo:${geonamesId}`
-        : `name:${countryId}:${cityNorm}:${admin1Code ?? ""}`;
+      // Canonical city key matches SQL `cities_name_uq (country_id, name_norm, admin1_code)`
+      cityKey = `${countryId}:${cityNorm}:${admin1Code ?? ""}`;
       if (!cityMap.has(cityKey)) {
+        const rawGeoId =
+          typeof primaryLoc?.geonames_id === "number" ? primaryLoc.geonames_id : null;
+        const geonamesId =
+          rawGeoId !== null && !usedGeonamesIds.has(rawGeoId) ? rawGeoId : null;
+        if (geonamesId !== null) usedGeonamesIds.add(geonamesId);
+
         cityMap.set(cityKey, {
+          cityKey,
           country_id: countryId,
           name: cityName.slice(0, 120),
           name_norm: cityNorm,
@@ -260,7 +364,19 @@ export function dedupeRorAndHipo(
       normalizeDomain(websiteUrl),
     ]).map((d) => d.toLowerCase());
 
+    const locNameKey = `${countryId}:${cityKey ?? "NULL"}:${nameNorm}`;
+    const existingSameCityIdx = uniLocationNameIndex.get(locNameKey);
+    if (existingSameCityIdx !== undefined) {
+      const target = universities[existingSameCityIdx];
+      target.aliases = dedupeStrings([...target.aliases, ...aliases]);
+      target.domains = dedupeStrings([...target.domains, ...domains]).map((d) => d.toLowerCase());
+      if (!target.website_url && websiteUrl) target.website_url = websiteUrl;
+      rorMergedSameCityName += 1;
+      continue;
+    }
+
     const idx = universities.length;
+    uniLocationNameIndex.set(locNameKey, idx);
     universities.push({
       ror_id: rorId,
       name: primaryName.slice(0, 250),
@@ -285,7 +401,6 @@ export function dedupeRorAndHipo(
     if (!nameFirstOwner.has(nameKey)) nameFirstOwner.set(nameKey, idx);
   }
 
-  // Only unambiguous keys participate in Pass 2 merging
   const uniqueDomainIndex = new Map<string, number>();
   for (const [key, count] of domainCounts.entries()) {
     if (count === 1) {
@@ -305,13 +420,18 @@ export function dedupeRorAndHipo(
   let hipoMergedByDomain = 0;
   let hipoMergedByName = 0;
   let hipoInsertedCityless = 0;
-  const citylessSeen = new Set<string>();
 
   for (const hipo of hipoRecords) {
     const hipoName = hipo.name?.trim();
     const hipoNorm = normalizeText(hipoName);
     const countryId = hipo.alpha_two_code?.trim().toUpperCase();
-    if (!hipoName || !hipoNorm || !countryId || !/^[A-Z]{2}$/.test(countryId)) {
+    if (
+      !hipoName ||
+      hipoName.length < 2 ||
+      !hipoNorm ||
+      !countryId ||
+      !/^[A-Z]{2}$/.test(countryId)
+    ) {
       skippedMalformed += 1;
       continue;
     }
@@ -320,7 +440,7 @@ export function dedupeRorAndHipo(
       countryMap.set(countryId, {
         id: countryId,
         name: hipo.country?.trim() || countryId,
-        aliases: [],
+        aliases: COUNTRY_ALIASES[countryId] ?? [],
         currency_code: countryCurrencies[countryId] ?? null,
         continent_code: null,
       });
@@ -355,7 +475,9 @@ export function dedupeRorAndHipo(
 
     if (matchedIdx !== undefined && matchMode !== null) {
       const target = universities[matchedIdx];
-      target.domains = dedupeStrings([...target.domains, ...hipoDomains]).map((d) => d.toLowerCase());
+      target.domains = dedupeStrings([...target.domains, ...hipoDomains]).map((d) =>
+        d.toLowerCase()
+      );
       if (hipoName.toLowerCase() !== target.name.toLowerCase()) {
         target.aliases = dedupeStrings([...target.aliases, hipoName]);
       }
@@ -368,11 +490,19 @@ export function dedupeRorAndHipo(
       continue;
     }
 
-    // Step 2c: Unmatched Hipo row -> cityless insert (deduped in-batch by country+name_norm)
-    const citylessKey = `${countryId}:${hipoNorm}`;
-    if (citylessSeen.has(citylessKey)) continue;
-    citylessSeen.add(citylessKey);
+    // Step 2c: Unmatched Hipo row -> cityless insert (guarded against any existing NULL-city collision)
+    const citylessLocKey = `${countryId}:NULL:${hipoNorm}`;
+    const existingCitylessIdx = uniLocationNameIndex.get(citylessLocKey);
+    if (existingCitylessIdx !== undefined) {
+      const target = universities[existingCitylessIdx];
+      target.domains = dedupeStrings([...target.domains, ...hipoDomains]).map((d) =>
+        d.toLowerCase()
+      );
+      if (!target.website_url && hipoWebsite) target.website_url = hipoWebsite;
+      continue;
+    }
 
+    uniLocationNameIndex.set(citylessLocKey, universities.length);
     universities.push({
       ror_id: null,
       name: hipoName.slice(0, 250),
@@ -395,6 +525,7 @@ export function dedupeRorAndHipo(
       countriesCount: countryMap.size,
       citiesCount: cityMap.size,
       rorEducationCount,
+      rorMergedSameCityName,
       hipoTotalCount: hipoRecords.length,
       hipoMergedByDomain,
       hipoMergedByName,

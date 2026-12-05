@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { computeChecklistProgress, filterActiveApplications } from "@/lib/domain/applications";
 import {
+  CreateDocumentRecordSchema,
   UpdateProfileSchema,
   UpsertMyApplicationSchema,
 } from "@/lib/validation/common";
@@ -12,6 +13,7 @@ vi.mock("@/lib/supabase/server", () => ({
 }));
 
 import { upsertMyApplication } from "../applications";
+import { createDocumentRecord, getDocumentSignedUrl } from "../documents";
 import { removeShortlistItem, shortlistUniversity } from "../shortlist";
 
 const USER_ID = "11111111-1111-4111-8111-111111111111";
@@ -227,5 +229,92 @@ describe("Not Applying & checklist invariants", () => {
         { is_done: false },
       ])
     ).toEqual({ done: 2, total: 4, percent: 50 });
+  });
+});
+
+describe("user_documents validation & actions", () => {
+  it("enforces 10 MB max size and allowed MIME types on CreateDocumentRecordSchema", () => {
+    const tooLarge = CreateDocumentRecordSchema.safeParse({
+      category: "cv_resume",
+      title: "Huge File",
+      fileName: "cv.pdf",
+      filePath: `${USER_ID}/cv.pdf`,
+      mimeType: "application/pdf",
+      fileSizeBytes: 11 * 1024 * 1024,
+    });
+    expect(tooLarge.success).toBe(false);
+
+    const badMime = CreateDocumentRecordSchema.safeParse({
+      category: "other",
+      title: "Executable",
+      fileName: "run.exe",
+      filePath: `${USER_ID}/run.exe`,
+      mimeType: "application/x-msdownload",
+      fileSizeBytes: 1024,
+    });
+    expect(badMime.success).toBe(false);
+  });
+
+  it("rejects file paths outside caller's <user_id>/ storage folder", async () => {
+    mockRequireAllowedUser.mockResolvedValue({
+      ok: true,
+      supabase: {},
+      user: { id: USER_ID },
+    });
+
+    const res = await createDocumentRecord({
+      category: "passport_id",
+      title: "Passport",
+      fileName: "passport.pdf",
+      filePath: "99999999-9999-4999-8999-999999999999/passport.pdf",
+      mimeType: "application/pdf",
+      fileSizeBytes: 50_000,
+    });
+    expect(res).toEqual({
+      ok: false,
+      code: "FORBIDDEN",
+      message: "Document path must belong to your private storage folder.",
+    });
+  });
+
+  it("generates short-lived signed URLs for accessible documents", async () => {
+    const DOC_ID = "55555555-5555-4555-8555-555555555555";
+    const fakeSupabase = {
+      from: vi.fn().mockReturnValue({
+        select: vi.fn().mockReturnValue({
+          eq: vi.fn().mockReturnValue({
+            maybeSingle: vi.fn().mockResolvedValue({
+              data: {
+                id: DOC_ID,
+                file_path: `${USER_ID}/cv.pdf`,
+                file_name: "cv.pdf",
+              },
+              error: null,
+            }),
+          }),
+        }),
+      }),
+      storage: {
+        from: vi.fn().mockReturnValue({
+          createSignedUrl: vi.fn().mockResolvedValue({
+            data: { signedUrl: "https://example.supabase.co/storage/v1/object/sign/..." },
+            error: null,
+          }),
+        }),
+      },
+    };
+
+    mockRequireAllowedUser.mockResolvedValue({
+      ok: true,
+      supabase: fakeSupabase,
+      user: { id: USER_ID },
+    });
+
+    const res = await getDocumentSignedUrl({ documentId: DOC_ID });
+    expect(res.ok).toBe(true);
+    if (res.ok) {
+      expect(res.data.fileName).toBe("cv.pdf");
+      expect(res.data.signedUrl).toContain("sign/");
+    }
   });
 });

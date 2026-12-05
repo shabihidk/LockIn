@@ -4,8 +4,8 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { ExternalLink, GraduationCap, Plus } from "lucide-react";
 import { addCustomProgram } from "@/actions/universities";
-import { EmptyNull } from "@/components/ui/EmptyNull";
 import { ToneBadge } from "@/components/ui/Badge";
+import { EmptyNull } from "@/components/ui/EmptyNull";
 import type { Database, DegreeLevel } from "@/lib/db/types";
 
 type ProgramRow = Database["public"]["Tables"]["university_programs"]["Row"];
@@ -19,6 +19,9 @@ const DEGREE_LEVELS: DegreeLevel[] = [
   "phd",
   "other",
 ];
+
+const INPUT_CLASS =
+  "w-full rounded-lg border border-white/10 bg-zinc-950 px-3 py-2 text-sm text-zinc-100 placeholder:text-zinc-500 outline-hidden focus:border-indigo-500/70";
 
 export function ProgramPicker({
   universityId,
@@ -70,19 +73,20 @@ export function ProgramPicker({
   }
 
   return (
-    <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-2xs">
+    <section className="rounded-2xl border border-white/10 bg-[#111114] p-6 shadow-[0_1px_0_0_rgba(255,255,255,0.04)_inset]">
       <div className="mb-4 flex items-center justify-between gap-3">
         <div className="flex items-center gap-2">
-          <GraduationCap className="h-5 w-5 text-slate-600" />
-          <h2 className="text-base font-semibold text-slate-900">
-            Degrees &amp; Programs ({programs.length})
+          <GraduationCap className="h-4 w-4 text-indigo-400" />
+          <h2 className="text-sm font-semibold text-zinc-100">
+            Degrees &amp; Programs{" "}
+            <span className="tabular-nums text-zinc-500">({programs.length})</span>
           </h2>
         </div>
 
         <button
           type="button"
           onClick={() => setShowAdd((v) => !v)}
-          className="inline-flex items-center gap-1.5 rounded-xl border border-slate-300 px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50"
+          className="inline-flex items-center gap-1.5 rounded-xl border border-white/10 bg-white/[0.04] px-3 py-1.5 text-xs font-medium text-zinc-200 transition hover:bg-white/[0.08]"
         >
           <Plus className="h-3.5 w-3.5" />
           Add Custom Degree
@@ -92,32 +96,35 @@ export function ProgramPicker({
       {showAdd && (
         <form
           onSubmit={handleAdd}
-          className="mb-5 space-y-3 rounded-xl border border-slate-200 bg-slate-50 p-4"
+          className="mb-5 space-y-3 rounded-xl border border-white/10 bg-zinc-950/70 p-4"
         >
           {error && (
-            <div role="alert" className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-700">
+            <div
+              role="alert"
+              className="rounded-lg border border-rose-500/30 bg-rose-500/10 px-3 py-2 text-xs text-rose-300"
+            >
               {error}
             </div>
           )}
           <div className="grid gap-3 sm:grid-cols-2">
             <div>
-              <label className="mb-1 block text-xs font-medium text-slate-700">Program Name *</label>
+              <label className="mb-1 block text-xs font-medium text-zinc-300">Program Name *</label>
               <input
                 type="text"
                 required
                 minLength={2}
                 value={name}
                 onChange={(e) => setName(e.target.value)}
-                placeholder="e.g. M.Sc. Computer Science"
-                className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm"
+                placeholder="e.g. M.Sc. Informatics"
+                className={INPUT_CLASS}
               />
             </div>
             <div>
-              <label className="mb-1 block text-xs font-medium text-slate-700">Degree Level</label>
+              <label className="mb-1 block text-xs font-medium text-zinc-300">Degree Level</label>
               <select
                 value={degreeLevel}
                 onChange={(e) => setDegreeLevel(e.target.value)}
-                className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm"
+                className={INPUT_CLASS}
               >
                 <option value="">Not specified</option>
                 {DEGREE_LEVELS.map((lvl) => (
@@ -128,28 +135,28 @@ export function ProgramPicker({
               </select>
             </div>
             <div>
-              <label className="mb-1 block text-xs font-medium text-slate-700">Field of Study</label>
+              <label className="mb-1 block text-xs font-medium text-zinc-300">Field of Study</label>
               <input
                 type="text"
                 value={fieldOfStudy}
                 onChange={(e) => setFieldOfStudy(e.target.value)}
                 placeholder="e.g. Artificial Intelligence"
-                className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm"
+                className={INPUT_CLASS}
               />
             </div>
             <div className="grid grid-cols-2 gap-2">
               <div>
-                <label className="mb-1 block text-xs font-medium text-slate-700">Language</label>
+                <label className="mb-1 block text-xs font-medium text-zinc-300">Language</label>
                 <input
                   type="text"
                   value={language}
                   onChange={(e) => setLanguage(e.target.value)}
                   placeholder="English"
-                  className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm"
+                  className={INPUT_CLASS}
                 />
               </div>
               <div>
-                <label className="mb-1 block text-xs font-medium text-slate-700">Months</label>
+                <label className="mb-1 block text-xs font-medium text-zinc-300">Months</label>
                 <input
                   type="number"
                   min={1}
@@ -157,33 +164,33 @@ export function ProgramPicker({
                   value={durationMonths}
                   onChange={(e) => setDurationMonths(e.target.value)}
                   placeholder="24"
-                  className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm"
+                  className={`${INPUT_CLASS} tabular-nums`}
                 />
               </div>
             </div>
           </div>
           <div>
-            <label className="mb-1 block text-xs font-medium text-slate-700">Program URL</label>
+            <label className="mb-1 block text-xs font-medium text-zinc-300">Program URL</label>
             <input
               type="url"
               value={programUrl}
               onChange={(e) => setProgramUrl(e.target.value)}
               placeholder="https://..."
-              className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm"
+              className={INPUT_CLASS}
             />
           </div>
           <div className="flex justify-end gap-2">
             <button
               type="button"
               onClick={() => setShowAdd(false)}
-              className="rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-700"
+              className="rounded-lg border border-white/10 bg-white/[0.04] px-3 py-1.5 text-xs font-medium text-zinc-300"
             >
               Cancel
             </button>
             <button
               type="submit"
               disabled={saving}
-              className="rounded-lg bg-slate-900 px-3 py-1.5 text-xs font-medium text-white disabled:opacity-60"
+              className="rounded-lg bg-zinc-100 px-3 py-1.5 text-xs font-medium text-zinc-950 disabled:opacity-50"
             >
               {saving ? "Saving..." : "Save Degree"}
             </button>
@@ -192,24 +199,37 @@ export function ProgramPicker({
       )}
 
       {programs.length === 0 ? (
-        <p className="text-sm text-slate-500">
-          No degrees listed yet. Add a custom degree manually so both tracks can select it.
-        </p>
+        <div className="rounded-xl border border-dashed border-white/10 bg-zinc-950/50 p-6 text-center">
+          <p className="text-xs text-zinc-400">
+            No degrees recorded yet. Add a custom degree manually so either track can select it.
+          </p>
+          <button
+            type="button"
+            onClick={() => setShowAdd(true)}
+            className="mt-3 inline-flex items-center gap-1 rounded-lg border border-white/10 bg-white/[0.04] px-3 py-1.5 text-xs font-medium text-zinc-200 hover:bg-white/[0.08]"
+          >
+            <Plus className="h-3.5 w-3.5" />
+            Add First Degree
+          </button>
+        </div>
       ) : (
-        <ul className="divide-y divide-slate-100">
+        <ul className="divide-y divide-white/10">
           {programs.map((p) => (
-            <li key={p.id} className="flex flex-col justify-between gap-2 py-3 sm:flex-row sm:items-center">
+            <li
+              key={p.id}
+              className="flex flex-col justify-between gap-2 py-3.5 first:pt-0 last:pb-0 sm:flex-row sm:items-center"
+            >
               <div>
                 <div className="flex flex-wrap items-center gap-2">
-                  <span className="font-medium text-slate-900">{p.name}</span>
+                  <span className="text-sm font-medium text-zinc-100">{p.name}</span>
                   {p.degree_level && <ToneBadge>{p.degree_level}</ToneBadge>}
                   {p.is_custom && <ToneBadge tone="info">Custom</ToneBadge>}
                 </div>
-                <p className="mt-1 text-xs text-slate-500">
+                <p className="mt-1 text-xs tabular-nums text-zinc-500">
                   Field: <EmptyNull value={p.field_of_study} /> · Language:{" "}
                   <EmptyNull value={p.language_of_instruction} /> · Duration:{" "}
                   <EmptyNull
-                    value={p.duration_months != null ? `${p.duration_months} months` : null}
+                    value={p.duration_months != null ? `${p.duration_months} mo` : null}
                   />
                 </p>
               </div>
@@ -218,9 +238,9 @@ export function ProgramPicker({
                   href={p.program_url}
                   target="_blank"
                   rel="noreferrer"
-                  className="inline-flex items-center gap-1 text-xs font-medium text-slate-700 hover:underline"
+                  className="inline-flex items-center gap-1 text-xs font-medium text-indigo-300 hover:underline"
                 >
-                  Program link <ExternalLink className="h-3.5 w-3.5" />
+                  Program page <ExternalLink className="h-3.5 w-3.5" />
                 </a>
               )}
             </li>

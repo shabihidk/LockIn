@@ -60,6 +60,14 @@ export type AiOperation =
   | "city_guide"
   | "visa_assessment";
 export type AiCallOutcome = "reserved" | "success" | "partial" | "failed" | "timeout";
+export type DocumentCategory =
+  | "cv_resume"
+  | "transcript"
+  | "sop"
+  | "lor"
+  | "english_test"
+  | "passport_id"
+  | "other";
 
 export interface Database {
   public: {
@@ -968,6 +976,51 @@ export interface Database {
         };
         Insert: Record<string, never>;
         Update: Record<string, never>;
+        Relationships: [];
+      };
+      user_documents: {
+        Row: {
+          id: string;
+          user_id: string;
+          category: DocumentCategory;
+          title: string;
+          file_name: string;
+          file_path: string;
+          mime_type: string;
+          file_size_bytes: number;
+          is_shared_with_partner: boolean;
+          notes: string | null;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          user_id?: string;
+          category: DocumentCategory;
+          title: string;
+          file_name: string;
+          file_path: string;
+          mime_type: string;
+          file_size_bytes: number;
+          is_shared_with_partner?: boolean;
+          notes?: string | null;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          id?: string;
+          user_id?: string;
+          category?: DocumentCategory;
+          title?: string;
+          file_name?: string;
+          file_path?: string;
+          mime_type?: string;
+          file_size_bytes?: number;
+          is_shared_with_partner?: boolean;
+          notes?: string | null;
+          created_at?: string;
+          updated_at?: string;
+        };
         Relationships: [];
       };
     };

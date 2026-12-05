@@ -36,6 +36,9 @@ function toNumberOrNull(v: string): number | null {
   return Number.isFinite(n) ? n : null;
 }
 
+const INPUT_CLASS =
+  "w-full rounded-xl border border-white/10 bg-zinc-950 px-3 py-2 text-sm text-zinc-100 placeholder:text-zinc-500 outline-hidden transition focus:border-indigo-500/70 focus:ring-2 focus:ring-indigo-500/20";
+
 export function ProfileForm({
   initialProfile,
   defaultDisplayName,
@@ -169,39 +172,51 @@ export function ProfileForm({
   return (
     <form onSubmit={handleSubmit} className="space-y-6">
       {error && (
-        <div role="alert" className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700">
+        <div
+          role="alert"
+          className="rounded-xl border border-rose-500/30 bg-rose-500/10 px-4 py-3 text-sm text-rose-300"
+        >
           {error}
         </div>
       )}
       {savedNotice && (
-        <div className="flex items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-700">
+        <div className="flex items-center gap-2 rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-4 py-3 text-sm text-emerald-300">
           <Check className="h-4 w-4" />
-          Profile saved. Any AI-relevant changes automatically bump your profile version.
+          Profile saved. AI-relevant updates automatically increment your profile version.
         </div>
       )}
 
-      <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-2xs">
-        <h2 className="mb-4 text-base font-semibold text-slate-900">Identity &amp; Citizenship</h2>
+      <section className="rounded-2xl border border-white/10 bg-[#111114] p-6 shadow-[0_1px_0_0_rgba(255,255,255,0.04)_inset]">
+        <div className="mb-4 flex items-center justify-between">
+          <h2 className="text-sm font-semibold text-zinc-100">Identity &amp; Citizenship</h2>
+          {initialProfile && (
+            <span className="rounded-full border border-white/10 bg-zinc-950 px-2.5 py-0.5 text-[11px] tabular-nums text-zinc-400">
+              v{initialProfile.profile_version}
+            </span>
+          )}
+        </div>
         <div className="grid gap-4 sm:grid-cols-3">
           <div>
-            <label className="mb-1 block text-xs font-medium text-slate-700">Display Name *</label>
+            <label className="mb-1.5 block text-xs font-medium text-zinc-300">Display Name *</label>
             <input
               type="text"
               required
               maxLength={60}
               value={displayName}
               onChange={(e) => setDisplayName(e.target.value)}
-              className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm"
+              className={INPUT_CLASS}
             />
           </div>
           <div>
-            <label className="mb-1 block text-xs font-medium text-slate-700">Passport Nationality</label>
+            <label className="mb-1.5 block text-xs font-medium text-zinc-300">
+              Passport Nationality
+            </label>
             <select
               value={passportCountryId}
               onChange={(e) => setPassportCountryId(e.target.value)}
-              className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm"
+              className={INPUT_CLASS}
             >
-              <option value="">{countries.length === 0 ? "Seed countries first" : "Select country..."}</option>
+              <option value="">Select country...</option>
               {countries.map((c) => (
                 <option key={c.id} value={c.id}>
                   {c.name} ({c.id})
@@ -210,13 +225,15 @@ export function ProfileForm({
             </select>
           </div>
           <div>
-            <label className="mb-1 block text-xs font-medium text-slate-700">Country of Residence</label>
+            <label className="mb-1.5 block text-xs font-medium text-zinc-300">
+              Country of Residence
+            </label>
             <select
               value={residenceCountryId}
               onChange={(e) => setResidenceCountryId(e.target.value)}
-              className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm"
+              className={INPUT_CLASS}
             >
-              <option value="">{countries.length === 0 ? "Seed countries first" : "Select country..."}</option>
+              <option value="">Select country...</option>
               {countries.map((c) => (
                 <option key={c.id} value={c.id}>
                   {c.name} ({c.id})
@@ -227,104 +244,116 @@ export function ProfileForm({
         </div>
       </section>
 
-      <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-2xs">
-        <h2 className="mb-4 text-base font-semibold text-slate-900">Academic Profile &amp; Targets</h2>
+      <section className="rounded-2xl border border-white/10 bg-[#111114] p-6 shadow-[0_1px_0_0_rgba(255,255,255,0.04)_inset]">
+        <h2 className="mb-4 text-sm font-semibold text-zinc-100">Academic Profile &amp; Targets</h2>
         <div className="grid gap-4 sm:grid-cols-3">
           <div>
-            <label className="mb-1 block text-xs font-medium text-slate-700">Current Degree Level</label>
+            <label className="mb-1.5 block text-xs font-medium text-zinc-300">
+              Current Degree Level
+            </label>
             <select
               value={currentDegreeLevel}
               onChange={(e) => setCurrentDegreeLevel(e.target.value)}
-              className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm"
+              className={INPUT_CLASS}
             >
               <option value="">Not set</option>
               {DEGREE_LEVELS.map((d) => (
-                <option key={d.value} value={d.value}>{d.label}</option>
+                <option key={d.value} value={d.value}>
+                  {d.label}
+                </option>
               ))}
             </select>
           </div>
           <div>
-            <label className="mb-1 block text-xs font-medium text-slate-700">Current Degree Name</label>
+            <label className="mb-1.5 block text-xs font-medium text-zinc-300">
+              Current Degree Name
+            </label>
             <input
               type="text"
               value={currentDegreeName}
               onChange={(e) => setCurrentDegreeName(e.target.value)}
               placeholder="e.g. BS Computer Science"
-              className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm"
+              className={INPUT_CLASS}
             />
           </div>
           <div>
-            <label className="mb-1 block text-xs font-medium text-slate-700">Current Institution</label>
+            <label className="mb-1.5 block text-xs font-medium text-zinc-300">
+              Current Institution
+            </label>
             <input
               type="text"
               value={currentInstitution}
               onChange={(e) => setCurrentInstitution(e.target.value)}
               placeholder="University name"
-              className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm"
+              className={INPUT_CLASS}
             />
           </div>
           <div>
-            <label className="mb-1 block text-xs font-medium text-slate-700">GPA / Grade</label>
+            <label className="mb-1.5 block text-xs font-medium text-zinc-300">GPA / Grade</label>
             <input
               type="number"
               step="0.01"
               value={gpa}
               onChange={(e) => setGpa(e.target.value)}
-              className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm"
+              className={`${INPUT_CLASS} tabular-nums`}
             />
           </div>
           <div>
-            <label className="mb-1 block text-xs font-medium text-slate-700">Scale Min</label>
+            <label className="mb-1.5 block text-xs font-medium text-zinc-300">Scale Min</label>
             <input
               type="number"
               step="0.01"
               value={gpaScaleMin}
               onChange={(e) => setGpaScaleMin(e.target.value)}
               placeholder="e.g. 0.0"
-              className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm"
+              className={`${INPUT_CLASS} tabular-nums`}
             />
           </div>
           <div>
-            <label className="mb-1 block text-xs font-medium text-slate-700">Scale Max</label>
+            <label className="mb-1.5 block text-xs font-medium text-zinc-300">Scale Max</label>
             <input
               type="number"
               step="0.01"
               value={gpaScaleMax}
               onChange={(e) => setGpaScaleMax(e.target.value)}
               placeholder="e.g. 4.0 or 100"
-              className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm"
+              className={`${INPUT_CLASS} tabular-nums`}
             />
           </div>
           <div>
-            <label className="mb-1 block text-xs font-medium text-slate-700">Scale Label</label>
+            <label className="mb-1.5 block text-xs font-medium text-zinc-300">Scale Label</label>
             <input
               type="text"
               value={gpaScaleLabel}
               onChange={(e) => setGpaScaleLabel(e.target.value)}
-              placeholder="e.g. 4.0 US / Percentage"
-              className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm"
+              placeholder="e.g. 4.0 CGPA"
+              className={INPUT_CLASS}
             />
           </div>
           <div>
-            <label className="mb-1 block text-xs font-medium text-slate-700">Target Degree Level</label>
+            <label className="mb-1.5 block text-xs font-medium text-zinc-300">
+              Target Degree Level
+            </label>
             <select
               value={targetDegreeLevel}
               onChange={(e) => setTargetDegreeLevel(e.target.value)}
-              className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm"
+              className={INPUT_CLASS}
             >
               <option value="">Not set</option>
               {DEGREE_LEVELS.map((d) => (
-                <option key={d.value} value={d.value}>{d.label}</option>
+                <option key={d.value} value={d.value}>
+                  {d.label}
+                </option>
               ))}
             </select>
           </div>
           <div className="flex items-end pb-2">
-            <label className="inline-flex items-center gap-2 text-sm text-slate-700">
+            <label className="inline-flex cursor-pointer items-center gap-2 text-sm text-zinc-300">
               <input
                 type="checkbox"
                 checked={gpaHigherIsBetter}
                 onChange={(e) => setGpaHigherIsBetter(e.target.checked)}
-                className="h-4 w-4 rounded border-slate-300"
+                className="h-4 w-4 rounded border-white/20 bg-zinc-950 accent-indigo-500"
               />
               Higher GPA is better
             </label>
@@ -332,7 +361,7 @@ export function ProfileForm({
         </div>
 
         <div className="mt-4">
-          <label className="mb-1 block text-xs font-medium text-slate-700">
+          <label className="mb-1.5 block text-xs font-medium text-zinc-300">
             Target Fields (comma-separated)
           </label>
           <input
@@ -340,90 +369,102 @@ export function ProfileForm({
             value={targetFieldsText}
             onChange={(e) => setTargetFieldsText(e.target.value)}
             placeholder="e.g. Computer Science, Artificial Intelligence, Data Science"
-            className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm"
+            className={INPUT_CLASS}
           />
         </div>
       </section>
 
-      <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-2xs">
-        <h2 className="mb-4 text-base font-semibold text-slate-900">English Proficiency &amp; Budget</h2>
+      <section className="rounded-2xl border border-white/10 bg-[#111114] p-6 shadow-[0_1px_0_0_rgba(255,255,255,0.04)_inset]">
+        <h2 className="mb-4 text-sm font-semibold text-zinc-100">
+          English Proficiency &amp; Budget
+        </h2>
         <div className="grid gap-4 sm:grid-cols-4">
           <div>
-            <label className="mb-1 block text-xs font-medium text-slate-700">English Test</label>
+            <label className="mb-1.5 block text-xs font-medium text-zinc-300">English Test</label>
             <select
               value={englishTestType}
               onChange={(e) => setEnglishTestType(e.target.value)}
-              className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm"
+              className={INPUT_CLASS}
             >
               <option value="">Not set</option>
               {ENGLISH_TESTS.map((t) => (
-                <option key={t.value} value={t.value}>{t.label}</option>
+                <option key={t.value} value={t.value}>
+                  {t.label}
+                </option>
               ))}
             </select>
           </div>
           <div>
-            <label className="mb-1 block text-xs font-medium text-slate-700">Overall Score</label>
+            <label className="mb-1.5 block text-xs font-medium text-zinc-300">Overall Score</label>
             <input
               type="number"
               step="0.5"
               value={englishOverallScore}
               onChange={(e) => setEnglishOverallScore(e.target.value)}
-              className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm"
+              className={`${INPUT_CLASS} tabular-nums`}
             />
           </div>
           <div>
-            <label className="mb-1 block text-xs font-medium text-slate-700">Test Date</label>
+            <label className="mb-1.5 block text-xs font-medium text-zinc-300">Test Date</label>
             <input
               type="date"
               value={englishTestDate}
               onChange={(e) => setEnglishTestDate(e.target.value)}
-              className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm"
+              className={`${INPUT_CLASS} tabular-nums`}
             />
           </div>
           <div>
-            <label className="mb-1 block text-xs font-medium text-slate-700">Valid Until</label>
+            <label className="mb-1.5 block text-xs font-medium text-zinc-300">Valid Until</label>
             <input
               type="date"
               value={englishValidUntil}
               onChange={(e) => setEnglishValidUntil(e.target.value)}
-              className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm"
+              className={`${INPUT_CLASS} tabular-nums`}
             />
           </div>
           <div>
-            <label className="mb-1 block text-xs font-medium text-slate-700">Max Annual Tuition</label>
+            <label className="mb-1.5 block text-xs font-medium text-zinc-300">
+              Max Annual Tuition
+            </label>
             <input
               type="number"
               min="0"
               step="100"
               value={maxAnnualTuition}
               onChange={(e) => setMaxAnnualTuition(e.target.value)}
-              className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm"
+              className={`${INPUT_CLASS} tabular-nums`}
             />
           </div>
           <div>
-            <label className="mb-1 block text-xs font-medium text-slate-700">Monthly Living Budget</label>
+            <label className="mb-1.5 block text-xs font-medium text-zinc-300">
+              Monthly Living Budget
+            </label>
             <input
               type="number"
               min="0"
               step="50"
               value={livingBudgetMonthly}
               onChange={(e) => setLivingBudgetMonthly(e.target.value)}
-              className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm"
+              className={`${INPUT_CLASS} tabular-nums`}
             />
           </div>
           <div>
-            <label className="mb-1 block text-xs font-medium text-slate-700">Budget Currency (ISO)</label>
+            <label className="mb-1.5 block text-xs font-medium text-zinc-300">
+              Budget Currency (ISO)
+            </label>
             <input
               type="text"
               maxLength={3}
               value={budgetCurrency}
               onChange={(e) => setBudgetCurrency(e.target.value.toUpperCase())}
               placeholder="USD / EUR / PKR"
-              className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm uppercase"
+              className={`${INPUT_CLASS} uppercase`}
             />
           </div>
           <div>
-            <label className="mb-1 block text-xs font-medium text-slate-700">Reference Currency *</label>
+            <label className="mb-1.5 block text-xs font-medium text-zinc-300">
+              Reference Currency *
+            </label>
             <input
               type="text"
               required
@@ -431,7 +472,7 @@ export function ProfileForm({
               value={referenceCurrency}
               onChange={(e) => setReferenceCurrency(e.target.value.toUpperCase())}
               placeholder="USD"
-              className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm uppercase"
+              className={`${INPUT_CLASS} uppercase`}
             />
           </div>
         </div>
@@ -441,7 +482,7 @@ export function ProfileForm({
         <button
           type="submit"
           disabled={saving}
-          className="inline-flex items-center gap-2 rounded-xl bg-slate-900 px-5 py-2.5 text-sm font-medium text-white transition hover:bg-slate-800 disabled:opacity-60"
+          className="inline-flex items-center gap-2 rounded-xl bg-zinc-100 px-5 py-2.5 text-sm font-medium text-zinc-950 transition hover:bg-white disabled:opacity-50"
         >
           <Save className="h-4 w-4" />
           {saving ? "Saving..." : "Save Profile"}

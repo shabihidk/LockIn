@@ -304,3 +304,55 @@ export const SavePrivateNotesSchema = z
     body: z.string().max(20000),
   })
   .strict();
+
+export const DocumentCategorySchema = z.enum([
+  "cv_resume",
+  "transcript",
+  "sop",
+  "lor",
+  "english_test",
+  "passport_id",
+  "other",
+]);
+
+export const AllowedDocumentMimeSchema = z.enum([
+  "application/pdf",
+  "application/msword",
+  "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+  "image/png",
+  "image/jpeg",
+]);
+
+export const MAX_DOCUMENT_BYTES = 10 * 1024 * 1024; // 10 MB
+
+export const CreateDocumentRecordSchema = z
+  .object({
+    category: DocumentCategorySchema,
+    title: z.string().trim().min(1).max(160),
+    fileName: z.string().trim().min(1).max(255),
+    filePath: z.string().trim().min(3).max(512),
+    mimeType: AllowedDocumentMimeSchema,
+    fileSizeBytes: z.number().int().min(1).max(MAX_DOCUMENT_BYTES),
+    isSharedWithPartner: z.boolean().optional(),
+    notes: z.string().trim().max(5000).nullable().optional(),
+  })
+  .strict();
+
+export const ToggleDocumentShareSchema = z
+  .object({
+    documentId: UuidSchema,
+    isSharedWithPartner: z.boolean(),
+  })
+  .strict();
+
+export const DeleteDocumentSchema = z
+  .object({
+    documentId: UuidSchema,
+  })
+  .strict();
+
+export const GetDocumentSignedUrlSchema = z
+  .object({
+    documentId: UuidSchema,
+  })
+  .strict();

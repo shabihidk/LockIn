@@ -9,7 +9,7 @@
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
-    "seed:universities": "tsx scripts/seed-universities.ts",
+    "seed:universities": "node --max-old-space-size=4096 ./node_modules/tsx/dist/cli.mjs scripts/seed-universities.ts",
     "db:migrate": "tsx scripts/run-sql.ts supabase/migrations/0001_initial_schema.sql",
     "db:test:rls": "tsx scripts/run-sql.ts supabase/tests/rls_and_triggers.sql"
   },
