@@ -1,0 +1,27 @@
+# Dependencies
+node_modules/
+.pnpm-store/
+
+# Next.js
+.next/
+out/
+build/
+next-env.d.ts
+
+# Environment variables
+.env
+.env.local
+.env*.local
+
+# Testing & coverage
+coverage/
+
+# Seed snapshots (raw ROR v2 + Hipo dumps must never be committed)
+data/seed/
+
+# Logs & OS
+*.log
+npm-debug.log*
+pnpm-debug.log*
+.DS_Store
+Thumbs.db
