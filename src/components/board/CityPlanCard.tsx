@@ -3,7 +3,19 @@
 import Link from "next/link";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { Edit3, MapPin, MessageSquare, Plus, Save, Trash2 } from "lucide-react";
+import {
+  ChevronDown,
+  ChevronUp,
+  Edit3,
+  Globe2,
+  MapPin,
+  MessageSquare,
+  Navigation,
+  Plus,
+  Save,
+  TrainFront,
+  Trash2,
+} from "lucide-react";
 import { upsertMyApplication } from "@/actions/applications";
 import {
   removeShortlistItem,
@@ -12,7 +24,12 @@ import {
 } from "@/actions/shortlist";
 import { StatusBadge } from "@/components/ui/Badge";
 import { EmptyNull } from "@/components/ui/EmptyNull";
+import { FxAmount } from "@/components/ui/FxAmount";
+import { RelocationTab } from "@/components/university/RelocationTab";
 import type { Database } from "@/lib/db/types";
+import { getDeadlineUrgency } from "@/lib/domain/applications";
+import { computeCityMonthlyTotals } from "@/lib/domain/compare";
+import type { FxRateMap } from "@/lib/fx/convert";
 import { ChecklistPanel } from "./ChecklistPanel";
 import { TrackDrawer } from "./TrackDrawer";
 
@@ -22,6 +39,13 @@ type UniversityRow = Database["public"]["Tables"]["universities"]["Row"];
 type ApplicationRow = Database["public"]["Tables"]["user_applications"]["Row"];
 type ChecklistRow = Database["public"]["Tables"]["application_checklists"]["Row"];
 type ProgramRow = Database["public"]["Tables"]["university_programs"]["Row"];
+type CountryGuideRow =
+  Database["public"]["Tables"]["country_relocation_guides"]["Row"];
+type CityGuideRow =
+  Database["public"]["Tables"]["city_relocation_guides"]["Row"];
+type VisaAssessmentRow =
+  Database["public"]["Tables"]["country_visa_assessments"]["Row"];
+type UserProfileRow = Database["public"]["Tables"]["user_profiles"]["Row"];
 
 export interface CityPlanShortlistEntry {
   shortlistItem: ShortlistRow;
@@ -36,19 +60,31 @@ export interface CityPlanGroup {
   plan: CityPlanRow;
   countryName: string;
   cityName: string;
+  countryGuide: CountryGuideRow | null;
+  cityGuide: CityGuideRow | null;
+  visaAssessments: VisaAssessmentRow[];
   items: CityPlanShortlistEntry[];
 }
 
 export function CityPlanCard({
   group,
+  profiles,
+  currentUserId,
+  fxRates,
+  countryNamesById,
   myDisplayName,
   partnerDisplayName,
 }: {
   group: CityPlanGroup;
+  profiles: UserProfileRow[];
+  currentUserId: string;
+  fxRates: FxRateMap;
+  countryNamesById: Record<string, string>;
   myDisplayName: string;
   partnerDisplayName: string;
 }) {
   const router = useRouter();
+  const [showRelocation, setShowRelocation] = useState(false);
   const [editingPlan, setEditingPlan] = useState(false);
   const [planPriority, setPlanPriority] = useState(
     group.plan.priority_rank != null ? String(group.plan.priority_rank) : ""
@@ -125,10 +161,14 @@ export function CityPlanCard({
     router.refresh();
   }
 
+  const callerProfile = profiles.find((p) => p.user_id === currentUserId);
+  const referenceCurrency = callerProfile?.reference_currency ?? "USD";
+  const cityTotals = computeCityMonthlyTotals(group.cityGuide);
+
   return (
     <section className="overflow-hidden rounded-2xl border border-white/10 bg-[#111114] shadow-[0_1px_0_0_rgba(255,255,255,0.04)_inset]">
       {/* Distinct City Plan Header */}
-      <div className="flex flex-col justify-between gap-3 border-b border-white/10 bg-zinc-950/40 px-6 py-4 sm:flex-row sm:items-start">
+      <div className="flex flex-col justify-between gap-3 border-b border-white/10 bg-zinc-950/40 px-4 py-4 sm:flex-row sm:items-start sm:px-6">
         <div>
           <div className="flex flex-wrap items-center gap-2.5">
             <span className="flex h-7 w-7 items-center justify-center rounded-lg border border-indigo-500/30 bg-indigo-500/10 text-indigo-300">
@@ -146,10 +186,27 @@ export function CityPlanCard({
             <span className="rounded-full border border-white/10 bg-white/[0.04] px-2 py-0.5 text-[11px] tabular-nums text-zinc-400">
               {group.items.length} {group.items.length === 1 ? "school" : "schools"}
             </span>
+            {group.countryGuide?.psw_duration_months != null && (
+              <span className="rounded-full border border-emerald-500/25 bg-emerald-500/10 px-2 py-0.5 text-[11px] tabular-nums text-emerald-300">
+                PSW {group.countryGuide.psw_duration_months}m
+              </span>
+            )}
+            {cityTotals.sharedTotal != null && (
+              <span className="rounded-full border border-sky-500/25 bg-sky-500/10 px-2 py-0.5 text-[11px] text-sky-200">
+                Shared:{" "}
+                <FxAmount
+                  amount={cityTotals.sharedTotal}
+                  currency={cityTotals.currency}
+                  referenceCurrency={referenceCurrency}
+                  fxRates={fxRates}
+                  suffix="/mo"
+                />
+              </span>
+            )}
           </div>
 
           {!editingPlan && (group.plan.shared_notes || group.plan.campus_transit_notes) && (
-            <div className="mt-2.5 flex flex-wrap gap-x-5 gap-y-1 text-xs text-zinc-400">
+            <div className="mt-2.5 flex flex-wrap gap-x-4 gap-y-1.5 text-xs text-zinc-400">
               {group.plan.shared_notes && (
                 <p className="inline-flex items-center gap-1.5">
                   <MessageSquare className="h-3 w-3 text-zinc-500" />
@@ -157,23 +214,64 @@ export function CityPlanCard({
                 </p>
               )}
               {group.plan.campus_transit_notes && (
-                <p className="text-zinc-500">Transit: {group.plan.campus_transit_notes}</p>
+                <p className="inline-flex items-center gap-1.5 rounded-lg border border-white/10 bg-zinc-950/60 px-2 py-0.5 text-[11px] text-zinc-300">
+                  <TrainFront className="h-3 w-3 text-sky-400" />
+                  <span>{group.plan.campus_transit_notes}</span>
+                </p>
               )}
             </div>
           )}
         </div>
 
-        <button
-          type="button"
-          onClick={() => setEditingPlan((v) => !v)}
-          className="inline-flex items-center gap-1.5 self-start rounded-xl border border-white/10 bg-white/[0.04] px-3 py-1.5 text-xs font-medium text-zinc-300 transition hover:bg-white/[0.08]"
-        >
-          <Edit3 className="h-3.5 w-3.5" />
-          {editingPlan ? "Cancel" : "City Notes & Rank"}
-        </button>
+        <div className="flex flex-wrap items-center gap-2 self-start sm:self-auto">
+          <button
+            type="button"
+            onClick={() => setShowRelocation((v) => !v)}
+            className={`inline-flex items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-medium transition ${
+              showRelocation
+                ? "border-indigo-500/40 bg-indigo-500/15 text-indigo-200"
+                : "border-white/10 bg-white/[0.04] text-zinc-300 hover:bg-white/[0.08]"
+            }`}
+          >
+            <Globe2 className="h-3.5 w-3.5" />
+            <span>Relocation &amp; Visa</span>
+            {showRelocation ? (
+              <ChevronUp className="h-3.5 w-3.5" />
+            ) : (
+              <ChevronDown className="h-3.5 w-3.5" />
+            )}
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setEditingPlan((v) => !v)}
+            className="inline-flex items-center gap-1.5 rounded-xl border border-white/10 bg-white/[0.04] px-3 py-1.5 text-xs font-medium text-zinc-300 transition hover:bg-white/[0.08]"
+          >
+            <Edit3 className="h-3.5 w-3.5" />
+            {editingPlan ? "Cancel" : "City Notes & Rank"}
+          </button>
+        </div>
       </div>
 
-      <div className="p-6">
+      <div className="p-4 sm:p-6">
+        {showRelocation && (
+          <div className="mb-6 rounded-2xl border border-indigo-500/20 bg-zinc-950/40 p-4">
+            <RelocationTab
+              compact
+              countryId={group.plan.country_id}
+              countryName={group.countryName}
+              cityId={group.plan.city_id}
+              cityName={group.cityName}
+              countryGuide={group.countryGuide}
+              cityGuide={group.cityGuide}
+              visaAssessments={group.visaAssessments}
+              profiles={profiles}
+              currentUserId={currentUserId}
+              fxRates={fxRates}
+              countryNamesById={countryNamesById}
+            />
+          </div>
+        )}
         {editingPlan && (
           <form
             onSubmit={handleSavePlan}
@@ -248,6 +346,12 @@ export function CityPlanCard({
             const myProgram = programs.find((p) => p.id === myTrack?.program_id);
             const partnerProgram = programs.find((p) => p.id === partnerTrack?.program_id);
             const isEditingThisShortlist = editingShortlistId === shortlistItem.id;
+            const myUrgency = myTrack
+              ? getDeadlineUrgency(myTrack.deadline, myTrack.status)
+              : null;
+            const partnerUrgency = partnerTrack
+              ? getDeadlineUrgency(partnerTrack.deadline, partnerTrack.status)
+              : null;
 
             return (
               <div
@@ -268,15 +372,15 @@ export function CityPlanCard({
                     </div>
 
                     {(shortlistItem.shared_notes || shortlistItem.campus_distance_notes) && (
-                      <p className="mt-1.5 text-xs text-zinc-400">
+                      <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-zinc-400">
                         {shortlistItem.shared_notes && <span>{shortlistItem.shared_notes}</span>}
-                        {shortlistItem.shared_notes && shortlistItem.campus_distance_notes && " · "}
                         {shortlistItem.campus_distance_notes && (
-                          <span className="text-zinc-500">
-                            Distance: {shortlistItem.campus_distance_notes}
+                          <span className="inline-flex items-center gap-1 rounded-lg border border-white/10 bg-[#111114] px-2 py-0.5 text-[11px] text-zinc-300">
+                            <Navigation className="h-3 w-3 text-indigo-400" />
+                            <span>{shortlistItem.campus_distance_notes}</span>
                           </span>
                         )}
-                      </p>
+                      </div>
                     )}
                   </div>
 
@@ -340,15 +444,28 @@ export function CityPlanCard({
                 <div className="mt-4 grid gap-4 md:grid-cols-2">
                   {/* Caller's independent track */}
                   <div className="rounded-xl border border-white/10 bg-[#111114] p-4">
-                    <div className="mb-3 flex items-center justify-between gap-2">
+                    <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
                       <span className="text-[11px] font-semibold uppercase tracking-wider text-zinc-400">
                         {myDisplayName} <span className="text-indigo-400">(You)</span>
                       </span>
-                      {myTrack ? (
-                        <StatusBadge status={myTrack.status} />
-                      ) : (
-                        <span className="text-xs italic text-zinc-500">No track yet</span>
-                      )}
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        {myUrgency && (
+                          <span
+                            className={`rounded-full border px-2 py-0.5 text-[10px] font-medium tabular-nums ${
+                              myUrgency.tone === "overdue" || myUrgency.tone === "critical"
+                                ? "border-rose-500/35 bg-rose-500/15 text-rose-200"
+                                : "border-amber-500/30 bg-amber-500/10 text-amber-300"
+                            }`}
+                          >
+                            {myUrgency.label}
+                          </span>
+                        )}
+                        {myTrack ? (
+                          <StatusBadge status={myTrack.status} />
+                        ) : (
+                          <span className="text-xs italic text-zinc-500">No track yet</span>
+                        )}
+                      </div>
                     </div>
 
                     {myTrack ? (
@@ -415,15 +532,29 @@ export function CityPlanCard({
 
                   {/* Partner's independent track (read-only) */}
                   <div className="rounded-xl border border-white/10 bg-[#111114] p-4">
-                    <div className="mb-3 flex items-center justify-between gap-2">
+                    <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
                       <span className="text-[11px] font-semibold uppercase tracking-wider text-zinc-400">
                         {partnerDisplayName}
                       </span>
-                      {partnerTrack ? (
-                        <StatusBadge status={partnerTrack.status} />
-                      ) : (
-                        <span className="text-xs italic text-zinc-500">No track yet</span>
-                      )}
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        {partnerUrgency && (
+                          <span
+                            className={`rounded-full border px-2 py-0.5 text-[10px] font-medium tabular-nums ${
+                              partnerUrgency.tone === "overdue" ||
+                              partnerUrgency.tone === "critical"
+                                ? "border-rose-500/35 bg-rose-500/15 text-rose-200"
+                                : "border-amber-500/30 bg-amber-500/10 text-amber-300"
+                            }`}
+                          >
+                            {partnerUrgency.label}
+                          </span>
+                        )}
+                        {partnerTrack ? (
+                          <StatusBadge status={partnerTrack.status} />
+                        ) : (
+                          <span className="text-xs italic text-zinc-500">No track yet</span>
+                        )}
+                      </div>
                     </div>
 
                     {partnerTrack ? (

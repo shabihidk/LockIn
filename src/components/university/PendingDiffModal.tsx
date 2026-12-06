@@ -11,11 +11,19 @@ import {
 } from "lucide-react";
 import { resolvePendingUpdate } from "@/actions/verification";
 import { Modal } from "@/components/ui/Modal";
+import type { EditableAiTable } from "@/lib/ai/verified-merge";
 import type { Json } from "@/lib/db/types";
+
+interface PendingProvenanceEntry {
+  basis: "official_rule" | "estimate";
+  source_urls: string[];
+  source_date: string | null;
+}
 
 interface PendingConflictEntry {
   current: Record<string, unknown>;
   proposed: Record<string, unknown>;
+  proposed_provenance?: Record<string, PendingProvenanceEntry>;
 }
 
 export interface ParsedPendingUpdate {
@@ -44,6 +52,37 @@ const FIELD_GROUP_LABELS: Record<string, string> = {
   language_of_instruction: "Language of Instruction",
   duration_months: "Duration (Months)",
   program_url: "Program URL",
+  local_currency: "Local Currency",
+  psw_permit_name: "Post-Study Work Permit Name",
+  psw_duration_months: "Post-Study Work Duration (Months)",
+  psw_eligibility: "PSW Eligibility",
+  psw_job_search_rules: "PSW Job-Search & Sponsorship Rules",
+  work_hours_term_weekly: "Work Hours (Term / Week)",
+  work_hours_break_weekly: "Work Hours (Break / Week)",
+  work_rights_notes: "Work Rights Notes",
+  student_wage_hourly_min: "Minimum Student Wage / Hr",
+  student_wage_hourly_typical: "Typical Student Wage / Hr",
+  pr_min_years: "PR Minimum Years",
+  pr_requirements: "PR Requirements",
+  citizenship_min_years: "Citizenship Minimum Years",
+  citizenship_requirements: "Citizenship Requirements",
+  dual_citizenship_allowed: "Dual Citizenship Allowed",
+  healthcare_summary: "Healthcare Summary",
+  dependent_visa_rules: "Dependent Visa Rules",
+  city_costs: "Monthly City Living Costs",
+  local_language_for_jobs: "Local Language for Jobs",
+  graduate_job_market: "Graduate Job Market",
+  safety_summary: "Safety Summary",
+  climate_summary: "Climate Summary",
+  student_visa_name: "Student Visa Name",
+  visa_rules_summary: "Visa Rules Summary",
+  financial_proof: "Financial Proof Requirement",
+  financial_proof_period: "Financial Proof Period",
+  financial_proof_method: "Financial Proof Method",
+  visa_fee: "Visa Application Fee",
+  processing_days: "Processing Time (Days)",
+  required_documents: "Required Documents",
+  scholarship_eligibility: "Scholarship Eligibility",
 };
 
 export function parsePendingUpdate(raw: Json | null | undefined): ParsedPendingUpdate | null {
@@ -58,6 +97,31 @@ export function parsePendingUpdate(raw: Json | null | undefined): ParsedPendingU
   for (const [key, value] of Object.entries(rawFields)) {
     if (!value || typeof value !== "object" || Array.isArray(value)) continue;
     const entry = value as Record<string, unknown>;
+    let parsedProv: Record<string, PendingProvenanceEntry> | undefined;
+    if (
+      entry.proposed_provenance &&
+      typeof entry.proposed_provenance === "object" &&
+      !Array.isArray(entry.proposed_provenance)
+    ) {
+      parsedProv = {};
+      for (const [col, pVal] of Object.entries(
+        entry.proposed_provenance as Record<string, unknown>
+      )) {
+        if (!pVal || typeof pVal !== "object" || Array.isArray(pVal)) continue;
+        const pObj = pVal as Record<string, unknown>;
+        if (pObj.basis === "official_rule" || pObj.basis === "estimate") {
+          parsedProv[col] = {
+            basis: pObj.basis,
+            source_urls: Array.isArray(pObj.source_urls)
+              ? pObj.source_urls.filter((u): u is string => typeof u === "string")
+              : [],
+            source_date: typeof pObj.source_date === "string" ? pObj.source_date : null,
+          };
+        }
+      }
+      if (Object.keys(parsedProv).length === 0) parsedProv = undefined;
+    }
+
     fields[key] = {
       current:
         entry.current && typeof entry.current === "object" && !Array.isArray(entry.current)
@@ -67,6 +131,7 @@ export function parsePendingUpdate(raw: Json | null | undefined): ParsedPendingU
         entry.proposed && typeof entry.proposed === "object" && !Array.isArray(entry.proposed)
           ? (entry.proposed as Record<string, unknown>)
           : {},
+      ...(parsedProv ? { proposed_provenance: parsedProv } : {}),
     };
   }
 
@@ -98,6 +163,44 @@ function formatValueObject(groupKey: string, obj: Record<string, unknown>): stri
     return `${Number(amount).toLocaleString()}${currency ? ` ${String(currency)}` : ""}`;
   }
 
+  if (groupKey === "financial_proof") {
+    const amount = obj.financial_proof_amount;
+    const currency = obj.financial_proof_currency;
+    if (amount === null || amount === undefined) return "Not found — add manually";
+    return `${Number(amount).toLocaleString()}${currency ? ` ${String(currency)}` : ""}`;
+  }
+
+  if (groupKey === "visa_fee") {
+    const amount = obj.visa_fee_amount;
+    const currency = obj.visa_fee_currency;
+    if (amount === null || amount === undefined) return "Not found — add manually";
+    return `${Number(amount).toLocaleString()}${currency ? ` ${String(currency)}` : ""}`;
+  }
+
+  if (groupKey === "processing_days") {
+    const min = obj.processing_days_min;
+    const max = obj.processing_days_max;
+    if (min == null && max == null) return "Not found — add manually";
+    if (min != null && max != null) return `${String(min)}–${String(max)} days`;
+    return `${String(min ?? max)} days`;
+  }
+
+  if (groupKey === "city_costs") {
+    const ccy = typeof obj.cost_currency === "string" ? obj.cost_currency : "";
+    const rows: Array<[string, unknown]> = [
+      ["Shared room", obj.rent_shared_room_monthly],
+      ["Studio", obj.rent_studio_monthly],
+      ["Groceries", obj.groceries_monthly],
+      ["Transit pass", obj.transit_pass_monthly],
+      ["Insurance", obj.insurance_monthly],
+    ];
+    const lines = rows.map(
+      ([label, val]) =>
+        `${label}: ${val == null ? "Not found — add manually" : `${Number(val).toLocaleString()} ${ccy}`.trim()}`
+    );
+    return lines.join("\n");
+  }
+
   const entries = Object.entries(obj);
   if (entries.length === 0) return "Not found — add manually";
 
@@ -105,6 +208,9 @@ function formatValueObject(groupKey: string, obj: Record<string, unknown>): stri
     const val = entries[0][1];
     if (val === null || val === undefined || val === "") {
       return "Not found — add manually";
+    }
+    if (typeof val === "boolean") {
+      return val ? "Yes" : "No";
     }
     if (Array.isArray(val)) {
       return val.length === 0 ? "None" : JSON.stringify(val, null, 2);
@@ -129,10 +235,7 @@ export function PendingDiffModal({
   open: boolean;
   onClose: () => void;
   title: string;
-  table:
-    | "universities"
-    | "university_programs"
-    | "university_profile_assessments";
+  table: EditableAiTable;
   recordId: string;
   pending: ParsedPendingUpdate | null;
 }) {
@@ -294,6 +397,26 @@ export function PendingDiffModal({
                       <pre className="whitespace-pre-wrap break-words font-sans text-xs text-zinc-100">
                         {proposedText}
                       </pre>
+                      {diff.proposed_provenance && (
+                        <div className="mt-2.5 space-y-1 border-t border-indigo-500/20 pt-2 text-[11px] text-indigo-200/80">
+                          {Object.entries(diff.proposed_provenance).map(([col, prov]) => (
+                            <div key={col} className="flex flex-wrap items-center gap-1.5">
+                              <span className="rounded border border-indigo-400/30 bg-indigo-500/15 px-1.5 py-0.5 text-[10px] font-medium">
+                                {prov.basis === "official_rule" ? "Official Rule" : "Estimate"}
+                              </span>
+                              <span className="text-zinc-400">{col}</span>
+                              {prov.source_date && (
+                                <span className="tabular-nums text-zinc-400">
+                                  ({prov.source_date})
+                                </span>
+                              )}
+                            </div>
+                          ))}
+                          <p className="text-[10px] text-zinc-400">
+                            Approving updates value and provenance atomically.
+                          </p>
+                        </div>
+                      )}
                     </div>
                   </div>
                 </div>

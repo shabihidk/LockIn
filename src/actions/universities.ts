@@ -1,5 +1,6 @@
 "use server";
 
+import { FIELD_GROUPS_BY_TABLE } from "@/lib/ai/verified-merge";
 import type { Database, Json, LinkStatus } from "@/lib/db/types";
 import { validateAdmissionsUrl } from "@/lib/url/validator";
 import {
@@ -484,32 +485,51 @@ export async function updateManualField(
     .eq(spec.idCol, recordId)
     .maybeSingle();
 
-  if (fetchError || !existing) {
+  if (fetchError) {
+    return { ok: false, code: "INTERNAL", message: fetchError.message };
+  }
+
+  const canUpsertMissingGuide =
+    !existing &&
+    (table === "country_relocation_guides" || table === "city_relocation_guides");
+
+  if (!existing && !canUpsertMissingGuide) {
     return { ok: false, code: "NOT_FOUND", message: "Record not found." };
   }
 
-  const rowMeta = existing as unknown as {
+  const rowMeta = (existing as unknown as {
     verified_fields: Record<string, Json> | null;
     pending_ai_update: {
       fetched_at?: string;
       source_urls?: string[];
       fields?: Record<string, unknown>;
     } | null;
-  };
+  } | null) ?? { verified_fields: {}, pending_ai_update: null };
+
+  const groups = FIELD_GROUPS_BY_TABLE[table] ?? [];
+  const editedKeys = Object.keys(sanitizedFields);
 
   const nextVerified: Record<string, Json> = { ...(rowMeta.verified_fields ?? {}) };
   if (lockVerified) {
     const stamp = { by: ctx.user.id, at: new Date().toISOString() };
-    for (const key of Object.keys(sanitizedFields)) {
-      nextVerified[key] = stamp;
+    for (const key of editedKeys) {
+      const matchedGroup = groups.find((g) => g.columns.includes(key));
+      const colsToLock = matchedGroup ? matchedGroup.columns : [key];
+      for (const col of colsToLock) {
+        nextVerified[col] = stamp;
+      }
     }
   }
 
   let nextPending = rowMeta.pending_ai_update;
   if (nextPending?.fields) {
     const remaining = { ...nextPending.fields };
-    for (const key of Object.keys(sanitizedFields)) {
+    for (const key of editedKeys) {
       delete remaining[key];
+      const matchedGroup = groups.find((g) => g.columns.includes(key));
+      if (matchedGroup) {
+        delete remaining[matchedGroup.key];
+      }
     }
     nextPending =
       Object.keys(remaining).length > 0
@@ -517,22 +537,29 @@ export async function updateManualField(
         : null;
   }
 
-  const { error: updateError } = await tableClient
-    .update({
-      ...sanitizedFields,
-      verified_fields: nextVerified,
-      pending_ai_update: nextPending,
-    })
-    .eq(spec.idCol, recordId);
+  const { error: writeError } = canUpsertMissingGuide
+    ? await tableClient.insert({
+        [spec.idCol]: recordId,
+        ...sanitizedFields,
+        verified_fields: nextVerified,
+      })
+    : await tableClient
+        .update({
+          ...sanitizedFields,
+          verified_fields: nextVerified,
+          pending_ai_update: nextPending,
+        })
+        .eq(spec.idCol, recordId);
 
-  if (updateError) {
-    return { ok: false, code: "INTERNAL", message: updateError.message };
+  if (writeError) {
+    return { ok: false, code: "INTERNAL", message: writeError.message };
   }
 
   if (table === "universities") {
     safeRevalidate(`/universities/${recordId}`);
   }
   safeRevalidate("/city-plans");
+  safeRevalidate("/compare");
   return { ok: true, data: { id: recordId } };
 }
 
@@ -661,4 +688,57 @@ export async function revalidateUrl(
     code: "VALIDATION_ERROR",
     message: `Column '${column}' is not valid for URL revalidation on ${table}.`,
   };
+}
+
+const ResolveCityForScanSchema = z
+  .object({
+    query: z.string().trim().min(2).max(120),
+    countryId: IsoCountrySchema.optional(),
+  })
+  .strict();
+
+export interface ScannableCityOption {
+  id: string;
+  name: string;
+  country_id: string;
+  admin1_name: string | null;
+}
+
+export async function resolveCityForScan(
+  rawInput: unknown
+): Promise<ActionResult<ScannableCityOption[]>> {
+  const parsed = ResolveCityForScanSchema.safeParse(rawInput);
+  if (!parsed.success) {
+    return {
+      ok: false,
+      code: "VALIDATION_ERROR",
+      message: parsed.error.issues[0]?.message ?? "Invalid city lookup query.",
+    };
+  }
+
+  const ctx = await getAuthedContext();
+  if (!ctx.ok) return ctx.error;
+
+  const normalized = normalizeText(parsed.data.query);
+  if (!normalized) {
+    return { ok: true, data: [] };
+  }
+
+  let dbQuery = ctx.supabase
+    .from("cities")
+    .select("id, name, country_id, admin1_name")
+    .ilike("search_doc", `%${normalized}%`)
+    .order("name", { ascending: true })
+    .limit(5);
+
+  if (parsed.data.countryId) {
+    dbQuery = dbQuery.eq("country_id", parsed.data.countryId);
+  }
+
+  const { data, error } = await dbQuery;
+  if (error) {
+    return { ok: false, code: "INTERNAL", message: error.message };
+  }
+
+  return { ok: true, data: data ?? [] };
 }

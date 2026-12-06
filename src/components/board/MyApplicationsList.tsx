@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import {
+  AlertTriangle,
   Calendar,
   CheckCircle2,
   Clock,
@@ -15,7 +16,12 @@ import {
 import { StatusBadge } from "@/components/ui/Badge";
 import { EmptyNull } from "@/components/ui/EmptyNull";
 import type { Database } from "@/lib/db/types";
-import { computeChecklistProgress } from "@/lib/domain/applications";
+import {
+  computeChecklistProgress,
+  getDeadlineUrgency,
+  getUpcomingDeadlineAlerts,
+  type DeadlineUrgency,
+} from "@/lib/domain/applications";
 import { ChecklistPanel } from "./ChecklistPanel";
 import { PrivateNotesBox } from "./PrivateNotesBox";
 import { TrackDrawer } from "./TrackDrawer";
@@ -34,13 +40,17 @@ export interface EnrichedActiveApplication {
   privateNoteBody: string;
 }
 
-function daysUntil(dateStr: string | null): number | null {
-  if (!dateStr) return null;
-  const target = new Date(`${dateStr}T00:00:00`);
-  if (Number.isNaN(target.getTime())) return null;
-  const now = new Date();
-  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-  return Math.round((target.getTime() - today.getTime()) / (1000 * 60 * 60 * 24));
+function urgencyClasses(tone: DeadlineUrgency["tone"]): string {
+  if (tone === "overdue") {
+    return "border-rose-500/35 bg-rose-500/15 text-rose-200";
+  }
+  if (tone === "critical") {
+    return "border-rose-500/30 bg-rose-500/10 text-rose-300";
+  }
+  if (tone === "soon") {
+    return "border-amber-500/30 bg-amber-500/10 text-amber-300";
+  }
+  return "border-sky-500/30 bg-sky-500/10 text-sky-300";
 }
 
 export function MyApplicationsList({
@@ -58,9 +68,19 @@ export function MyApplicationsList({
   const submittedCount = items.filter(
     (i) => i.track.status === "submitted" || i.track.status === "offer_received"
   ).length;
+  const upcomingAlerts = getUpcomingDeadlineAlerts(
+    items.map((i) => ({
+      id: i.track.id,
+      universityId: i.track.university_id,
+      universityName: i.track.university_name,
+      status: i.track.status,
+      deadline: i.track.deadline,
+    })),
+    30
+  );
   const upcomingDeadlinesCount = items.filter((i) => {
-    const d = daysUntil(i.track.deadline);
-    return d !== null && d >= 0 && d <= 45;
+    const urgency = getDeadlineUrgency(i.track.deadline, i.track.status);
+    return urgency !== null && urgency.daysLeft >= 0 && urgency.daysLeft <= 45;
   }).length;
 
   return (
@@ -139,6 +159,35 @@ export function MyApplicationsList({
         </div>
       </div>
 
+      {upcomingAlerts.length > 0 && (
+        <div className="rounded-2xl border border-amber-500/30 bg-amber-500/10 p-4 text-xs text-amber-100">
+          <div className="flex items-center gap-2 font-semibold">
+            <AlertTriangle className="h-4 w-4 shrink-0 text-amber-400" />
+            <span>
+              Upcoming &amp; Overdue Deadlines ({upcomingAlerts.length})
+            </span>
+          </div>
+          <div className="mt-2.5 flex flex-wrap gap-2">
+            {upcomingAlerts.map((alert) => (
+              <Link
+                key={alert.id}
+                href={`/universities/${alert.universityId}`}
+                className="inline-flex items-center gap-2 rounded-xl border border-white/15 bg-zinc-950/70 px-3 py-1.5 text-xs text-zinc-100 transition hover:border-amber-400/40"
+              >
+                <span className="font-medium">{alert.universityName}</span>
+                <span
+                  className={`rounded-full border px-2 py-0.5 text-[10px] font-medium tabular-nums ${urgencyClasses(
+                    alert.urgency.tone
+                  )}`}
+                >
+                  {alert.urgency.label}
+                </span>
+              </Link>
+            ))}
+          </div>
+        </div>
+      )}
+
       {items.length === 0 ? (
         <div className="rounded-2xl border border-dashed border-white/15 bg-[#111114] p-12 text-center">
           <Layers className="mx-auto mb-3 h-7 w-7 text-zinc-500" />
@@ -165,11 +214,11 @@ export function MyApplicationsList({
         <div className="space-y-4">
           {items.map((entry) => {
             const { track } = entry;
-            const dLeft = daysUntil(track.deadline);
+            const urgency = getDeadlineUrgency(track.deadline, track.status);
             return (
               <article
                 key={track.id}
-                className="rounded-2xl border border-white/10 bg-[#111114] p-6 shadow-[0_1px_0_0_rgba(255,255,255,0.04)_inset]"
+                className="rounded-2xl border border-white/10 bg-[#111114] p-4 shadow-[0_1px_0_0_rgba(255,255,255,0.04)_inset] sm:p-6"
               >
                 <div className="flex flex-col justify-between gap-4 border-b border-white/10 pb-4 sm:flex-row sm:items-start">
                   <div>
@@ -181,9 +230,13 @@ export function MyApplicationsList({
                         {track.university_name}
                       </Link>
                       <StatusBadge status={track.status} />
-                      {dLeft !== null && dLeft >= 0 && dLeft <= 30 && (
-                        <span className="rounded-full border border-amber-500/30 bg-amber-500/10 px-2 py-0.5 text-[11px] font-medium tabular-nums text-amber-300">
-                          {dLeft === 0 ? "Due today" : `${dLeft}d left`}
+                      {urgency && (
+                        <span
+                          className={`rounded-full border px-2 py-0.5 text-[11px] font-medium tabular-nums ${urgencyClasses(
+                            urgency.tone
+                          )}`}
+                        >
+                          {urgency.label}
                         </span>
                       )}
                     </div>

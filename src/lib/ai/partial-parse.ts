@@ -1,11 +1,31 @@
 import { z } from "zod";
 import {
+  CityScanCandidateSchema,
+  CityScanResponseSchema,
+  InstitutionKindSchema,
+  type CityScanCandidate,
+  type CityScanResponse,
+} from "./schemas/city-scan";
+import {
+  FieldProvenanceItemSchema,
   HttpsUrlSchema,
   IsoCountrySchema,
   IsoCurrencySchema,
   PortalTypeSchema,
   SourceUrlsSchema,
+  type FieldProvenanceItem,
 } from "./schemas/common";
+import {
+  COUNTRY_GUIDE_KEYS,
+  CityGuideObjectSchema,
+  CountryGuideObjectSchema,
+  RelocationResponseSchema,
+  VisaAssessmentObjectSchema,
+  type CityGuidePayload,
+  type CountryGuidePayload,
+  type RelocationScope,
+  type VisaAssessmentPayload,
+} from "./schemas/relocation";
 import {
   DirectLookupObjectSchema,
   DirectLookupResponseSchema,
@@ -33,7 +53,7 @@ function isPlainObject(val: unknown): val is Record<string, unknown> {
   return typeof val === "object" && val !== null && !Array.isArray(val);
 }
 
-function parseField<T>(schema: z.ZodType<T>, raw: unknown, path: string, dropped: string[]): T | undefined {
+function parseField<T>(schema: z.ZodType<T, z.ZodTypeDef, unknown>, raw: unknown, path: string, dropped: string[]): T | undefined {
   if (raw === undefined) return undefined;
   const res = schema.safeParse(raw);
   if (res.success) return res.data;
@@ -456,6 +476,554 @@ export function salvageDirectLookup(raw: unknown): SalvageResult<DirectLookupRes
   return {
     status: dropped.length > 0 ? "partial" : "success",
     data,
+    droppedFields: dropped,
+  };
+}
+
+export function salvageCityScan(raw: unknown): SalvageResult<CityScanResponse> {
+  const dropped: string[] = [];
+  const strict = CityScanResponseSchema.safeParse(raw);
+  if (strict.success) {
+    return { status: "success", data: strict.data, droppedFields: [] };
+  }
+
+  if (!isPlainObject(raw)) {
+    return { status: "failed", data: null, droppedFields: ["root"] };
+  }
+
+  const validTopSources = Array.isArray(raw.source_urls)
+    ? raw.source_urls.filter((u): u is string => HttpsUrlSchema.safeParse(u).success).slice(0, 20)
+    : [];
+
+  if (validTopSources.length === 0) {
+    return { status: "failed", data: null, droppedFields: ["source_urls"] };
+  }
+
+  if (!Array.isArray(raw.candidates)) {
+    return { status: "failed", data: null, droppedFields: ["candidates"] };
+  }
+
+  const candidates: CityScanCandidate[] = [];
+  raw.candidates.slice(0, 25).forEach((item, idx) => {
+    const itemStrict = CityScanCandidateSchema.safeParse(item);
+    if (itemStrict.success) {
+      candidates.push(itemStrict.data);
+      return;
+    }
+
+    if (!isPlainObject(item)) {
+      dropped.push(`candidates[${idx}]`);
+      return;
+    }
+
+    const nameRes = CityScanCandidateSchema.shape.name.safeParse(item.name);
+    const kindRes = InstitutionKindSchema.safeParse(item.institution_kind);
+    const cityRes = CityScanCandidateSchema.shape.city_name.safeParse(item.city_name);
+    const countryRes = IsoCountrySchema.safeParse(item.country_id);
+    const itemSources = Array.isArray(item.source_urls)
+      ? item.source_urls.filter((u): u is string => HttpsUrlSchema.safeParse(u).success).slice(0, 5)
+      : [];
+
+    if (
+      !nameRes.success ||
+      !kindRes.success ||
+      !cityRes.success ||
+      !countryRes.success ||
+      itemSources.length === 0
+    ) {
+      dropped.push(`candidates[${idx}]`);
+      return;
+    }
+
+    const aliases = Array.isArray(item.aliases)
+      ? item.aliases
+          .filter((a): a is string => typeof a === "string" && a.trim().length > 0 && a.trim().length <= 120)
+          .map((a) => a.trim())
+          .slice(0, 10)
+      : [];
+    if (item.aliases !== undefined && !Array.isArray(item.aliases)) {
+      dropped.push(`candidates[${idx}].aliases`);
+    }
+
+    const websiteUrl =
+      item.website_url == null
+        ? null
+        : (parseField(HttpsUrlSchema, item.website_url, `candidates[${idx}].website_url`, dropped) ??
+          null);
+    const admissionsUrl =
+      item.admissions_url == null
+        ? null
+        : (parseField(
+            HttpsUrlSchema,
+            item.admissions_url,
+            `candidates[${idx}].admissions_url`,
+            dropped
+          ) ?? null);
+
+    candidates.push({
+      name: nameRes.data,
+      aliases,
+      institution_kind: kindRes.data,
+      website_url: websiteUrl,
+      admissions_url: admissionsUrl,
+      city_name: cityRes.data,
+      country_id: countryRes.data,
+      source_urls: itemSources,
+    });
+  });
+
+  if (raw.candidates.length > 0 && candidates.length === 0) {
+    return { status: "failed", data: null, droppedFields: dropped };
+  }
+
+  return {
+    status: dropped.length > 0 ? "partial" : "success",
+    data: {
+      candidates,
+      source_urls: validTopSources,
+    },
+    droppedFields: dropped,
+  };
+}
+
+export interface SalvagedRelocation {
+  country?: Partial<CountryGuidePayload> & {
+    field_provenance: Record<string, FieldProvenanceItem>;
+    source_urls: string[];
+  };
+  city?: Partial<CityGuidePayload> & {
+    field_provenance: Record<string, FieldProvenanceItem>;
+    source_urls: string[];
+  };
+  visa_assessments?: Array<
+    Partial<VisaAssessmentPayload> & {
+      user_id: string;
+      field_provenance: Record<string, FieldProvenanceItem>;
+      source_urls: string[];
+    }
+  >;
+}
+
+function salvageFieldProvenance(
+  rawProv: unknown,
+  prefix: string,
+  dropped: string[]
+): Record<string, FieldProvenanceItem> {
+  if (rawProv === undefined) return {};
+  if (!isPlainObject(rawProv)) {
+    dropped.push(`${prefix}.field_provenance`);
+    return {};
+  }
+
+  const out: Record<string, FieldProvenanceItem> = {};
+  for (const [col, val] of Object.entries(rawProv)) {
+    const parsed = FieldProvenanceItemSchema.safeParse(val);
+    if (parsed.success) {
+      out[col] = parsed.data;
+    } else {
+      dropped.push(`${prefix}.field_provenance.${col}`);
+    }
+  }
+  return out;
+}
+
+function extractValidSources(raw: unknown, max = 20): string[] {
+  if (!Array.isArray(raw)) return [];
+  const seen = new Set<string>();
+  const out: string[] = [];
+  for (const item of raw) {
+    const parsed = HttpsUrlSchema.safeParse(item);
+    if (parsed.success && !seen.has(parsed.data)) {
+      seen.add(parsed.data);
+      out.push(parsed.data);
+      if (out.length >= max) break;
+    }
+  }
+  return out;
+}
+
+function salvageCountryGuide(
+  raw: unknown,
+  dropped: string[]
+): SalvagedRelocation["country"] | undefined {
+  if (!isPlainObject(raw)) {
+    dropped.push("country");
+    return undefined;
+  }
+
+  const sourceUrls = extractValidSources(raw.source_urls);
+  if (sourceUrls.length === 0) {
+    dropped.push("country.source_urls");
+    return undefined;
+  }
+
+  const fieldProvenance = salvageFieldProvenance(raw.field_provenance, "country", dropped);
+  const out: NonNullable<SalvagedRelocation["country"]> = {
+    field_provenance: fieldProvenance,
+    source_urls: sourceUrls,
+  };
+
+  for (const key of COUNTRY_GUIDE_KEYS) {
+    const fieldSchema = CountryGuideObjectSchema.shape[key] as z.ZodType<
+      string | number | boolean | null
+    >;
+    const val = parseField(
+      fieldSchema,
+      raw[key],
+      `country.${key}`,
+      dropped
+    );
+    if (val !== undefined) {
+      (out as Record<string, unknown>)[key] = val;
+    } else {
+      delete fieldProvenance[key];
+    }
+  }
+
+  const meaningful = Object.keys(out).filter(
+    (k) => k !== "field_provenance" && k !== "source_urls"
+  );
+  return meaningful.length > 0 ? out : undefined;
+}
+
+const CITY_COST_COLUMNS = [
+  "cost_currency",
+  "rent_shared_room_monthly",
+  "rent_studio_monthly",
+  "groceries_monthly",
+  "transit_pass_monthly",
+  "insurance_monthly",
+] as const;
+
+function salvageCityGuide(
+  raw: unknown,
+  dropped: string[]
+): SalvagedRelocation["city"] | undefined {
+  if (!isPlainObject(raw)) {
+    dropped.push("city");
+    return undefined;
+  }
+
+  const sourceUrls = extractValidSources(raw.source_urls);
+  if (sourceUrls.length === 0) {
+    dropped.push("city.source_urls");
+    return undefined;
+  }
+
+  const fieldProvenance = salvageFieldProvenance(raw.field_provenance, "city", dropped);
+  const out: NonNullable<SalvagedRelocation["city"]> = {
+    field_provenance: fieldProvenance,
+    source_urls: sourceUrls,
+  };
+
+  // Atomic city_costs group: cost_currency + 5 monthly cost columns
+  const hasAnyCostField = CITY_COST_COLUMNS.some((col) => raw[col] !== undefined);
+  if (hasAnyCostField) {
+    const ccyRes = CityGuideObjectSchema.shape.cost_currency.safeParse(raw.cost_currency ?? null);
+    const sharedRes = CityGuideObjectSchema.shape.rent_shared_room_monthly.safeParse(
+      raw.rent_shared_room_monthly ?? null
+    );
+    const studioRes = CityGuideObjectSchema.shape.rent_studio_monthly.safeParse(
+      raw.rent_studio_monthly ?? null
+    );
+    const groceriesRes = CityGuideObjectSchema.shape.groceries_monthly.safeParse(
+      raw.groceries_monthly ?? null
+    );
+    const transitRes = CityGuideObjectSchema.shape.transit_pass_monthly.safeParse(
+      raw.transit_pass_monthly ?? null
+    );
+    const insuranceRes = CityGuideObjectSchema.shape.insurance_monthly.safeParse(
+      raw.insurance_monthly ?? null
+    );
+
+    const allParsed =
+      ccyRes.success &&
+      sharedRes.success &&
+      studioRes.success &&
+      groceriesRes.success &&
+      transitRes.success &&
+      insuranceRes.success;
+
+    const currencyConsistent =
+      allParsed &&
+      (ccyRes.data !== null ||
+        (sharedRes.data === null &&
+          studioRes.data === null &&
+          groceriesRes.data === null &&
+          transitRes.data === null &&
+          insuranceRes.data === null));
+
+    if (allParsed && currencyConsistent) {
+      out.cost_currency = ccyRes.data;
+      out.rent_shared_room_monthly = sharedRes.data;
+      out.rent_studio_monthly = studioRes.data;
+      out.groceries_monthly = groceriesRes.data;
+      out.transit_pass_monthly = transitRes.data;
+      out.insurance_monthly = insuranceRes.data;
+    } else {
+      dropped.push("city.city_costs");
+      for (const col of CITY_COST_COLUMNS) {
+        delete fieldProvenance[col];
+      }
+    }
+  }
+
+  const textKeys = [
+    "local_language_for_jobs",
+    "graduate_job_market",
+    "safety_summary",
+    "climate_summary",
+  ] as const;
+
+  for (const key of textKeys) {
+    const val = parseField(
+      CityGuideObjectSchema.shape[key],
+      raw[key],
+      `city.${key}`,
+      dropped
+    );
+    if (val !== undefined) {
+      out[key] = val;
+    } else {
+      delete fieldProvenance[key];
+    }
+  }
+
+  const meaningful = Object.keys(out).filter(
+    (k) => k !== "field_provenance" && k !== "source_urls"
+  );
+  return meaningful.length > 0 ? out : undefined;
+}
+
+function salvageVisaItem(
+  raw: unknown,
+  idx: number,
+  allowedUserIds: Set<string>,
+  dropped: string[]
+): NonNullable<SalvagedRelocation["visa_assessments"]>[number] | null {
+  if (!isPlainObject(raw)) {
+    dropped.push(`visa_assessments[${idx}]`);
+    return null;
+  }
+
+  const userIdRes = z.string().uuid().safeParse(raw.user_id);
+  if (!userIdRes.success || !allowedUserIds.has(userIdRes.data)) {
+    dropped.push(`visa_assessments[${idx}].user_id`);
+    return null;
+  }
+
+  const sourceUrls = extractValidSources(raw.source_urls);
+  if (sourceUrls.length === 0) {
+    dropped.push(`visa_assessments[${idx}].source_urls`);
+    return null;
+  }
+
+  const fieldProvenance = salvageFieldProvenance(
+    raw.field_provenance,
+    `visa_assessments[${idx}]`,
+    dropped
+  );
+
+  const out: NonNullable<SalvagedRelocation["visa_assessments"]>[number] = {
+    user_id: userIdRes.data,
+    field_provenance: fieldProvenance,
+    source_urls: sourceUrls,
+  };
+
+  // Atomic Group 1: financial_proof
+  if (raw.financial_proof_amount !== undefined || raw.financial_proof_currency !== undefined) {
+    const amtRes = VisaAssessmentObjectSchema.shape.financial_proof_amount.safeParse(
+      raw.financial_proof_amount ?? null
+    );
+    const ccyRes = IsoCurrencySchema.nullable().safeParse(raw.financial_proof_currency ?? null);
+    if (
+      amtRes.success &&
+      ccyRes.success &&
+      (amtRes.data === null || ccyRes.data !== null)
+    ) {
+      out.financial_proof_amount = amtRes.data;
+      out.financial_proof_currency = ccyRes.data;
+    } else {
+      dropped.push(`visa_assessments[${idx}].financial_proof`);
+      delete fieldProvenance.financial_proof_amount;
+      delete fieldProvenance.financial_proof_currency;
+    }
+  }
+
+  // Atomic Group 2: visa_fee
+  if (raw.visa_fee_amount !== undefined || raw.visa_fee_currency !== undefined) {
+    const amtRes = VisaAssessmentObjectSchema.shape.visa_fee_amount.safeParse(
+      raw.visa_fee_amount ?? null
+    );
+    const ccyRes = IsoCurrencySchema.nullable().safeParse(raw.visa_fee_currency ?? null);
+    if (
+      amtRes.success &&
+      ccyRes.success &&
+      (amtRes.data === null || ccyRes.data !== null)
+    ) {
+      out.visa_fee_amount = amtRes.data;
+      out.visa_fee_currency = ccyRes.data;
+    } else {
+      dropped.push(`visa_assessments[${idx}].visa_fee`);
+      delete fieldProvenance.visa_fee_amount;
+      delete fieldProvenance.visa_fee_currency;
+    }
+  }
+
+  // Atomic Group 3: processing_days
+  if (raw.processing_days_min !== undefined || raw.processing_days_max !== undefined) {
+    const minRes = VisaAssessmentObjectSchema.shape.processing_days_min.safeParse(
+      raw.processing_days_min ?? null
+    );
+    const maxRes = VisaAssessmentObjectSchema.shape.processing_days_max.safeParse(
+      raw.processing_days_max ?? null
+    );
+    if (
+      minRes.success &&
+      maxRes.success &&
+      (minRes.data === null || maxRes.data === null || minRes.data <= maxRes.data)
+    ) {
+      out.processing_days_min = minRes.data;
+      out.processing_days_max = maxRes.data;
+    } else {
+      dropped.push(`visa_assessments[${idx}].processing_days`);
+      delete fieldProvenance.processing_days_min;
+      delete fieldProvenance.processing_days_max;
+    }
+  }
+
+  // required_documents array item-by-item
+  if (Array.isArray(raw.required_documents)) {
+    const docs: string[] = [];
+    raw.required_documents.slice(0, 25).forEach((d, dIdx) => {
+      const docRes = z.string().trim().min(1).max(160).safeParse(d);
+      if (docRes.success) docs.push(docRes.data);
+      else dropped.push(`visa_assessments[${idx}].required_documents[${dIdx}]`);
+    });
+    out.required_documents = docs;
+  } else if (raw.required_documents !== undefined) {
+    dropped.push(`visa_assessments[${idx}].required_documents`);
+    delete fieldProvenance.required_documents;
+  }
+
+  const scalarKeys = [
+    "student_visa_name",
+    "visa_rules_summary",
+    "financial_proof_period",
+    "financial_proof_method",
+    "scholarship_eligibility",
+  ] as const;
+
+  for (const key of scalarKeys) {
+    const val = parseField(
+      VisaAssessmentObjectSchema.shape[key],
+      raw[key],
+      `visa_assessments[${idx}].${key}`,
+      dropped
+    );
+    if (val !== undefined) {
+      out[key] = val;
+    } else {
+      delete fieldProvenance[key];
+    }
+  }
+
+  const meaningful = Object.keys(out).filter(
+    (k) => k !== "user_id" && k !== "field_provenance" && k !== "source_urls"
+  );
+  return meaningful.length > 0 ? out : null;
+}
+
+export function salvageRelocation(
+  raw: unknown,
+  allowedUserIds: string[],
+  scope: RelocationScope,
+  includeCity = true
+): SalvageResult<SalvagedRelocation> {
+  const allowedSet = new Set(allowedUserIds);
+  const dropped: string[] = [];
+  const wantsCountry = scope === "country" || scope === "all";
+  const wantsCity = (scope === "city" || scope === "all") && includeCity;
+  const wantsVisa = scope === "visa" || scope === "all";
+
+  const strict = RelocationResponseSchema.safeParse(raw);
+  if (strict.success) {
+    const data: SalvagedRelocation = {};
+    if (wantsCountry && strict.data.country) {
+      data.country = strict.data.country;
+    }
+    if (wantsCity && strict.data.city) {
+      data.city = strict.data.city;
+    }
+    if (wantsVisa && strict.data.visa_assessments) {
+      const filtered = strict.data.visa_assessments.filter((v) => {
+        if (allowedSet.has(v.user_id)) return true;
+        dropped.push("visa_assessments.hallucinated_user_id");
+        return false;
+      });
+      if (filtered.length > 0) {
+        data.visa_assessments = filtered;
+      }
+    }
+
+    const hasAny =
+      Boolean(data.country) ||
+      Boolean(data.city) ||
+      Boolean(data.visa_assessments && data.visa_assessments.length > 0);
+
+    if (hasAny) {
+      return {
+        status: dropped.length > 0 ? "partial" : "success",
+        data,
+        droppedFields: dropped,
+      };
+    }
+    return { status: "failed", data: null, droppedFields: dropped };
+  }
+
+  if (!isPlainObject(raw)) {
+    return { status: "failed", data: null, droppedFields: ["root"] };
+  }
+
+  const out: SalvagedRelocation = {};
+
+  if (wantsCountry && raw.country !== undefined) {
+    const salvagedCountry = salvageCountryGuide(raw.country, dropped);
+    if (salvagedCountry) out.country = salvagedCountry;
+  }
+
+  if (wantsCity && raw.city !== undefined) {
+    const salvagedCity = salvageCityGuide(raw.city, dropped);
+    if (salvagedCity) out.city = salvagedCity;
+  }
+
+  if (wantsVisa && raw.visa_assessments !== undefined) {
+    if (Array.isArray(raw.visa_assessments)) {
+      const salvagedVisas: NonNullable<SalvagedRelocation["visa_assessments"]> = [];
+      raw.visa_assessments.slice(0, 2).forEach((item, idx) => {
+        const salvaged = salvageVisaItem(item, idx, allowedSet, dropped);
+        if (salvaged) salvagedVisas.push(salvaged);
+      });
+      if (salvagedVisas.length > 0) {
+        out.visa_assessments = salvagedVisas;
+      }
+    } else {
+      dropped.push("visa_assessments");
+    }
+  }
+
+  const hasAny =
+    Boolean(out.country) ||
+    Boolean(out.city) ||
+    Boolean(out.visa_assessments && out.visa_assessments.length > 0);
+
+  if (!hasAny) {
+    return { status: "failed", data: null, droppedFields: dropped };
+  }
+
+  return {
+    status: dropped.length > 0 ? "partial" : "success",
+    data: out,
     droppedFields: dropped,
   };
 }

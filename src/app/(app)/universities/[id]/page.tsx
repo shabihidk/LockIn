@@ -1,5 +1,6 @@
 import { notFound, redirect } from "next/navigation";
 import { UniversityDetailClient } from "@/components/university/UniversityDetailClient";
+import { buildFxRateMap } from "@/lib/fx/convert";
 import { requireAllowedUser } from "@/lib/supabase/server";
 
 export default async function UniversityDetailPage({
@@ -29,6 +30,11 @@ export default async function UniversityDetailPage({
     { data: shortlist },
     { data: profiles },
     { data: assessments },
+    { data: countryGuide },
+    { data: cityGuide },
+    { data: visaAssessments },
+    { data: fxRows },
+    { data: allCountries },
   ] = await Promise.all([
     auth.supabase
       .from("countries")
@@ -60,7 +66,30 @@ export default async function UniversityDetailPage({
       .from("university_profile_assessments")
       .select("*")
       .eq("university_id", university.id),
+    auth.supabase
+      .from("country_relocation_guides")
+      .select("*")
+      .eq("country_id", university.country_id)
+      .maybeSingle(),
+    university.city_id
+      ? auth.supabase
+          .from("city_relocation_guides")
+          .select("*")
+          .eq("city_id", university.city_id)
+          .maybeSingle()
+      : Promise.resolve({ data: null }),
+    auth.supabase
+      .from("country_visa_assessments")
+      .select("*")
+      .eq("country_id", university.country_id),
+    auth.supabase.from("fx_rates").select("currency, rate_per_usd, as_of, source"),
+    auth.supabase.from("countries").select("id, name"),
   ]);
+
+  const fxRates = buildFxRateMap(fxRows ?? []);
+  const countryNamesById = Object.fromEntries(
+    (allCountries ?? []).map((c) => [c.id, c.name])
+  );
 
   return (
     <UniversityDetailClient
@@ -71,6 +100,11 @@ export default async function UniversityDetailPage({
       shortlistItemId={shortlist?.id ?? null}
       profiles={profiles ?? []}
       assessments={assessments ?? []}
+      countryGuide={countryGuide ?? null}
+      cityGuide={cityGuide ?? null}
+      visaAssessments={visaAssessments ?? []}
+      fxRates={fxRates}
+      countryNamesById={countryNamesById}
       currentUserId={auth.user.id}
     />
   );

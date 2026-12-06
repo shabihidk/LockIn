@@ -1,7 +1,9 @@
 import { describe, expect, it, vi } from "vitest";
 import { runGroundedAiJob } from "../runner";
 import {
+  buildCityScanQueries,
   buildDirectLookupQueries,
+  buildRelocationQueries,
   buildUniversityRefreshQueries,
   canonicalizeSearchUrl,
   filterGroundedSourceUrls,
@@ -221,5 +223,158 @@ describe("Tavily web search helper", () => {
     });
     expect(lookupQueries.length).toBeGreaterThanOrEqual(1);
     expect(lookupQueries.length).toBeLessThanOrEqual(2);
+  });
+
+  it("builds 1-2 targeted city-scan queries and scoped relocation queries", () => {
+    const cityQueries = buildCityScanQueries({
+      cityName: "Bremen",
+      admin1Name: "Bremen",
+      countryName: "Germany",
+      countryId: "DE",
+    });
+    expect(cityQueries.length).toBeGreaterThanOrEqual(1);
+    expect(cityQueries.length).toBeLessThanOrEqual(2);
+    expect(cityQueries[0]).toContain("Bremen");
+    expect(cityQueries[0]).toContain("Germany");
+
+    const p1 = {
+      user_id: U1,
+      display_name: "Applicant A",
+      passport_country_id: "PK",
+    } as unknown as UserProfileRow;
+
+    const countryOnly = buildRelocationQueries({
+      countryName: "Germany",
+      countryId: "DE",
+      cityName: "Munich",
+      scope: "country",
+      profiles: [p1],
+      passportCountryNames: { PK: "Pakistan" },
+    });
+    expect(countryOnly).toHaveLength(2);
+    expect(countryOnly.every((q) => q.includes("Germany"))).toBe(true);
+    expect(countryOnly.some((q) => q.includes("Munich"))).toBe(false);
+
+    const cityOnly = buildRelocationQueries({
+      countryName: "Germany",
+      countryId: "DE",
+      cityName: "Munich",
+      scope: "city",
+      profiles: [p1],
+    });
+    expect(cityOnly).toHaveLength(2);
+    expect(cityOnly.every((q) => q.includes("Munich"))).toBe(true);
+
+    const visaOnly = buildRelocationQueries({
+      countryName: "Germany",
+      countryId: "DE",
+      cityName: "Munich",
+      scope: "visa",
+      profiles: [p1],
+      passportCountryNames: { PK: "Pakistan" },
+    });
+    expect(visaOnly).toHaveLength(1);
+    expect(visaOnly[0]).toContain("Pakistan passport");
+
+    const allScope = buildRelocationQueries({
+      countryName: "Germany",
+      countryId: "DE",
+      cityName: "Munich",
+      scope: "all",
+      profiles: [p1],
+      passportCountryNames: { PK: "Pakistan" },
+    });
+    expect(allScope).toHaveLength(5);
+  });
+
+  it("filters nested field_provenance[*].source_urls and city-scan candidates[*].source_urls against Tavily URLs", () => {
+    const retrieved = [
+      "https://www.make-it-in-germany.com/en/study/prospects-after",
+      "https://www.auswaertiges-amt.de/en/visa-service",
+      "https://constructor.university/admission-aid",
+    ];
+
+    const relocationPayload = {
+      country: {
+        psw_duration_months: 18,
+        field_provenance: {
+          psw_duration_months: {
+            basis: "official_rule",
+            source_urls: [
+              "https://www.make-it-in-germany.com/en/study/prospects-after",
+              "https://hallucinated.example.org/fake-rule",
+            ],
+            source_date: "2026-01-15",
+          },
+        },
+        source_urls: [
+          "https://www.make-it-in-germany.com/en/study/prospects-after",
+          "https://made-up.example.com/country",
+        ],
+      },
+      city: {
+        safety_summary: "Safe",
+        field_provenance: {
+          safety_summary: {
+            basis: "estimate",
+            source_urls: ["https://hallucinated.example.org/city"],
+            source_date: null,
+          },
+        },
+        source_urls: ["https://www.make-it-in-germany.com/en/study/prospects-after"],
+      },
+      visa_assessments: [
+        {
+          user_id: U1,
+          field_provenance: {
+            financial_proof_amount: {
+              basis: "official_rule",
+              source_urls: [
+                "https://www.auswaertiges-amt.de/en/visa-service",
+                "https://fake-embassy.example.com",
+              ],
+              source_date: "2026-01-01",
+            },
+          },
+          source_urls: ["https://www.auswaertiges-amt.de/en/visa-service"],
+        },
+      ],
+    };
+
+    const filteredReloc = filterGroundedSourceUrls(relocationPayload, retrieved);
+    expect(filteredReloc.country.source_urls).toEqual([
+      "https://www.make-it-in-germany.com/en/study/prospects-after",
+    ]);
+    expect(filteredReloc.country.field_provenance.psw_duration_months.source_urls).toEqual([
+      "https://www.make-it-in-germany.com/en/study/prospects-after",
+    ]);
+    expect(filteredReloc.city.field_provenance.safety_summary.source_urls).toEqual([]);
+    expect(
+      filteredReloc.visa_assessments[0].field_provenance.financial_proof_amount.source_urls
+    ).toEqual(["https://www.auswaertiges-amt.de/en/visa-service"]);
+
+    const cityScanPayload = {
+      candidates: [
+        {
+          name: "Constructor University",
+          source_urls: [
+            "https://constructor.university/admission-aid",
+            "https://fake-candidate-source.example.com",
+          ],
+        },
+      ],
+      source_urls: [
+        "https://constructor.university/admission-aid",
+        "https://hallucinated-top.example.com",
+      ],
+    };
+
+    const filteredScan = filterGroundedSourceUrls(cityScanPayload, retrieved);
+    expect(filteredScan.source_urls).toEqual([
+      "https://constructor.university/admission-aid",
+    ]);
+    expect(filteredScan.candidates[0].source_urls).toEqual([
+      "https://constructor.university/admission-aid",
+    ]);
   });
 });

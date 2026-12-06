@@ -1,4 +1,5 @@
 import type { Database } from "@/lib/db/types";
+import type { RelocationScope } from "./schemas/relocation";
 
 type UserProfileRow = Database["public"]["Tables"]["user_profiles"]["Row"];
 
@@ -153,7 +154,7 @@ export function buildTavilySystemInstruction(baseInstruction: string): string {
 WEB SEARCH CONTEXT RULES (STRICT ZERO-FABRICATION):
 - Extract facts ONLY from the [SOURCE ...] blocks provided in the user prompt.
 - If a figure, date, fee, requirement, or URL is NOT explicitly stated in the provided [SOURCE ...] context, set that field to null (or "found": false if the institution cannot be verified).
-- ONLY cite URLs in source_urls[] that appeared verbatim in the retrieved [SOURCE ...] URL lines.`;
+- ONLY cite URLs in source_urls[] and field_provenance[*].source_urls[] that appeared verbatim in the retrieved [SOURCE ...] URL lines.`;
 }
 
 export function appendWebSearchContext(prompt: string, formattedContext: string): string {
@@ -161,4 +162,163 @@ export function appendWebSearchContext(prompt: string, formattedContext: string)
 
 Retrieved Web Search Context (cite ONLY verbatim URLs from these sources):
 ${formattedContext}`;
+}
+
+export const CITY_SCAN_SYSTEM_INSTRUCTION = `You are a global higher-education directory researcher.
+Use Google Search Grounding to find accredited universities, universities of applied sciences, branch campuses, and degree-granting colleges in the specified city.
+Strict rules:
+1. Do NOT repeat institutions already listed in the existing-universities exclusion list.
+2. NEVER fabricate institutions or URLs. Every website_url, admissions_url, and source_urls[] entry must start with https://.
+3. Return at most 25 verifiable institutions actually located in that city and country.`;
+
+export function buildCityScanPrompt(params: {
+  cityName: string;
+  admin1Name?: string | null;
+  countryName: string | null;
+  countryId: string;
+  existingUniversities: Array<{ name: string; domains: string[] }>;
+}): string {
+  const location = [params.cityName, params.admin1Name, params.countryName ?? params.countryId]
+    .filter(Boolean)
+    .join(", ");
+
+  const existingList =
+    params.existingUniversities.length > 0
+      ? params.existingUniversities
+          .slice(0, 100)
+          .map((u) => `- ${u.name}${u.domains.length ? ` (${u.domains.join(", ")})` : ""}`)
+          .join("\n")
+      : "None";
+
+  return `Discover accredited higher-education institutions in:
+City: ${location} (${params.countryId})
+
+Already in our database for this city (DO NOT repeat these):
+${existingList}
+
+Return a single JSON object:
+{
+  "candidates": [
+    {
+      "name": string,
+      "aliases": string[],
+      "institution_kind": "research_university"|"applied_sciences"|"branch_campus"|"college_institute",
+      "website_url": string|null (https://),
+      "admissions_url": string|null (https://),
+      "city_name": string,
+      "country_id": "${params.countryId}",
+      "source_urls": string[] (1..5 https:// URLs)
+    }
+  ],
+  "source_urls": string[] (1..20 https:// URLs)
+}`;
+}
+
+export const RELOCATION_SYSTEM_INSTRUCTION = `You are a meticulous international student relocation, immigration, and cost-of-living researcher.
+Use Google Search Grounding to verify official government immigration rules, post-study work rights, PR/citizenship timelines, student visa financial proof rules, and realistic city living costs.
+Strict rules:
+1. NEVER fabricate numbers, currencies, durations, or URLs. If an authoritative figure cannot be found, set that field to null.
+2. Output monetary amounts strictly in their ORIGINAL local/official currency (ISO 4217 code); never convert currencies yourself.
+3. Every URL in source_urls[] and field_provenance[*].source_urls[] MUST start with https://.
+4. For field_provenance, tag official government/statutory rules as "official_rule" (with source_date "YYYY-MM-DD" if known, else null) and market/living-cost ranges as "estimate".
+5. Produce one visa_assessments entry per provided user_id when visa data is requested, copying each user_id UUID verbatim and tailoring to their passport_country_id and residence_country_id.`;
+
+export function buildRelocationPrompt(params: {
+  countryId: string;
+  countryName: string | null;
+  localCurrencyHint: string | null;
+  cityName: string | null;
+  scope: RelocationScope;
+  includeCity: boolean;
+  profiles: UserProfileRow[];
+  passportCountryNames?: Record<string, string>;
+}): string {
+  const countryLabel = `${params.countryName ?? params.countryId} (${params.countryId})`;
+  const serializedProfiles = serializeProfilesForPrompt(params.profiles);
+  const passportLines = serializedProfiles
+    .map((p) => {
+      const passportName = p.passport_country_id
+        ? (params.passportCountryNames?.[p.passport_country_id] ?? p.passport_country_id)
+        : "Not specified";
+      return `- user_id=${p.user_id} (${p.display_name}): passport=${passportName} (${p.passport_country_id ?? "null"}), residence=${p.residence_country_id ?? "null"}, target_degree=${p.target_degree_level ?? "null"}`;
+    })
+    .join("\n");
+
+  const sections: string[] = [];
+  if (params.scope === "country" || params.scope === "all") {
+    sections.push(`- "country": {
+    "local_currency": "ISO-4217"|null (hint: ${params.localCurrencyHint ?? "unknown"}),
+    "psw_permit_name": string|null,
+    "psw_duration_months": integer|null,
+    "psw_eligibility": string|null,
+    "psw_job_search_rules": string|null,
+    "work_hours_term_weekly": number|null,
+    "work_hours_break_weekly": number|null,
+    "work_rights_notes": string|null,
+    "student_wage_hourly_min": number|null,
+    "student_wage_hourly_typical": number|null,
+    "pr_min_years": number|null,
+    "pr_requirements": string|null,
+    "citizenship_min_years": number|null,
+    "citizenship_requirements": string|null,
+    "dual_citizenship_allowed": boolean|null,
+    "healthcare_summary": string|null,
+    "dependent_visa_rules": string|null,
+    "field_provenance": { "<column_name>": { "basis": "official_rule"|"estimate", "source_urls": string[], "source_date": "YYYY-MM-DD"|null } },
+    "source_urls": string[] (min 1 https:// URL)
+  }`);
+  }
+
+  if ((params.scope === "city" || params.scope === "all") && params.includeCity && params.cityName) {
+    sections.push(`- "city": {
+    "cost_currency": "ISO-4217"|null (required if any monthly cost is non-null),
+    "rent_shared_room_monthly": number|null,
+    "rent_studio_monthly": number|null,
+    "groceries_monthly": number|null,
+    "transit_pass_monthly": number|null,
+    "insurance_monthly": number|null,
+    "local_language_for_jobs": string|null,
+    "graduate_job_market": string|null,
+    "safety_summary": string|null,
+    "climate_summary": string|null,
+    "field_provenance": { "<column_name>": { "basis": "official_rule"|"estimate", "source_urls": string[], "source_date": "YYYY-MM-DD"|null } },
+    "source_urls": string[] (min 1 https:// URL)
+  }`);
+  }
+
+  if (params.scope === "visa" || params.scope === "all") {
+    sections.push(`- "visa_assessments": [
+    {
+      "user_id": "<exact uuid from Applicant Profiles>",
+      "student_visa_name": string|null,
+      "visa_rules_summary": string|null,
+      "financial_proof_amount": number|null,
+      "financial_proof_currency": "ISO-4217"|null (required when financial_proof_amount is non-null),
+      "financial_proof_period": string|null ("per year" | "per month" | "total"),
+      "financial_proof_method": string|null,
+      "visa_fee_amount": number|null,
+      "visa_fee_currency": "ISO-4217"|null (required when visa_fee_amount is non-null),
+      "processing_days_min": integer|null,
+      "processing_days_max": integer|null (must be >= processing_days_min when both set),
+      "required_documents": string[],
+      "scholarship_eligibility": string|null,
+      "field_provenance": { "<column_name>": { "basis": "official_rule"|"estimate", "source_urls": string[], "source_date": "YYYY-MM-DD"|null } },
+      "source_urls": string[] (min 1 https:// URL)
+    }
+  ]`);
+  }
+
+  return `Research relocation, living cost, and student visa intelligence for:
+Destination Country: ${countryLabel}
+Destination City: ${params.cityName ?? "N/A (country-level scope)"}
+Requested Scope: ${params.scope}
+
+Applicant Profiles (loaded dynamically):
+${passportLines || "None"}
+
+Full Profile JSON:
+${JSON.stringify(serializedProfiles, null, 2)}
+
+Return a single JSON object containing ONLY these top-level keys:
+${sections.join("\n")}`;
 }

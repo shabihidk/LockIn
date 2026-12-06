@@ -387,3 +387,73 @@ export function buildDirectLookupQueries(params: {
   }
   return queries.slice(0, 2);
 }
+
+export function buildCityScanQueries(params: {
+  cityName: string;
+  admin1Name?: string | null;
+  countryName?: string | null;
+  countryId: string;
+}): string[] {
+  const location = [params.cityName, params.admin1Name, params.countryName ?? params.countryId]
+    .filter(Boolean)
+    .join(" ");
+  const countryLabel = params.countryName ?? params.countryId;
+  return [
+    `accredited universities colleges higher education institutions in ${location} official list`,
+    `universities of applied sciences branch campuses private universities "${params.cityName}" ${countryLabel} admissions`,
+  ].slice(0, 2);
+}
+
+export function buildRelocationQueries(params: {
+  countryName: string | null;
+  countryId: string;
+  cityName?: string | null;
+  scope: "country" | "city" | "visa" | "all";
+  profiles: UserProfileRow[];
+  passportCountryNames?: Record<string, string>;
+}): string[] {
+  const countryLabel = params.countryName ?? params.countryId;
+  const queries: string[] = [];
+
+  if (params.scope === "country" || params.scope === "all") {
+    queries.push(
+      `${countryLabel} international student post study work visa duration work hours per week official`,
+      `${countryLabel} permanent residency citizenship timeline international graduates healthcare dependent visa`
+    );
+  }
+
+  if ((params.scope === "city" || params.scope === "all") && params.cityName) {
+    queries.push(
+      `${params.cityName} ${countryLabel} student cost of living shared room studio rent groceries transit`,
+      `${params.cityName} ${countryLabel} graduate job market local language safety climate`
+    );
+  }
+
+  if (params.scope === "visa" || params.scope === "all") {
+    const passportHints = Array.from(
+      new Set(
+        params.profiles
+          .map((p) =>
+            p.passport_country_id
+              ? (params.passportCountryNames?.[p.passport_country_id] ?? p.passport_country_id)
+              : null
+          )
+          .filter((x): x is string => Boolean(x))
+      )
+    );
+
+    if (passportHints.length > 0) {
+      for (const passport of passportHints.slice(0, 2)) {
+        queries.push(
+          `${countryLabel} student visa requirements financial proof fee processing time ${passport} passport`
+        );
+      }
+    } else {
+      queries.push(
+        `${countryLabel} student visa requirements financial proof amount fee processing time official`
+      );
+    }
+  }
+
+  return queries.slice(0, 6);
+}

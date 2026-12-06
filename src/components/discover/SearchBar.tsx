@@ -3,6 +3,7 @@
 import { Search } from "lucide-react";
 
 type CountryOption = { id: string; name: string };
+type CityOption = { id: string; name: string };
 
 const QUICK_COUNTRY_CHIPS = [
   { id: "", label: "All" },
@@ -21,7 +22,10 @@ export function SearchBar({
   onQueryChange,
   countryId,
   onCountryChange,
+  cityId,
+  onCityChange,
   countries,
+  cities,
   loading,
   onSubmit,
 }: {
@@ -29,7 +33,10 @@ export function SearchBar({
   onQueryChange: (val: string) => void;
   countryId: string;
   onCountryChange: (val: string) => void;
+  cityId: string;
+  onCityChange: (val: string) => void;
   countries: CountryOption[];
+  cities: CityOption[];
   loading: boolean;
   onSubmit: (e: React.FormEvent) => void;
 }) {
@@ -51,7 +58,7 @@ export function SearchBar({
           value={countryId}
           onChange={(e) => onCountryChange(e.target.value)}
           aria-label="Filter by country"
-          className="rounded-xl border border-white/10 bg-zinc-950 px-3 py-2.5 text-sm text-zinc-200 outline-hidden focus:border-indigo-500/70 sm:w-52"
+          className="rounded-xl border border-white/10 bg-zinc-950 px-3 py-2.5 text-sm text-zinc-200 outline-hidden focus:border-indigo-500/70 sm:w-48"
         >
           <option value="">All countries ({countries.length})</option>
           {countries.map((c) => (
@@ -60,6 +67,22 @@ export function SearchBar({
             </option>
           ))}
         </select>
+
+        {countryId && (
+          <select
+            value={cityId}
+            onChange={(e) => onCityChange(e.target.value)}
+            aria-label="Filter by city"
+            className="rounded-xl border border-white/10 bg-zinc-950 px-3 py-2.5 text-sm text-zinc-200 outline-hidden focus:border-indigo-500/70 sm:w-44"
+          >
+            <option value="">All cities</option>
+            {cities.map((c) => (
+              <option key={c.id} value={c.id}>
+                {c.name}
+              </option>
+            ))}
+          </select>
+        )}
 
         <button
           type="submit"

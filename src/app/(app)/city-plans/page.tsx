@@ -1,12 +1,11 @@
 import { redirect } from "next/navigation";
-import {
-  CityPlansBoard,
-} from "@/components/board/CityPlansBoard";
+import { CityPlansBoard } from "@/components/board/CityPlansBoard";
 import type {
   CityPlanGroup,
   CityPlanShortlistEntry,
 } from "@/components/board/CityPlanCard";
 import type { Database } from "@/lib/db/types";
+import { buildFxRateMap } from "@/lib/fx/convert";
 import { requireAllowedUser } from "@/lib/supabase/server";
 
 export default async function CityPlansPage() {
@@ -30,7 +29,10 @@ export default async function CityPlansPage() {
       .select("*")
       .order("priority_rank", { ascending: true, nullsFirst: false })
       .order("created_at", { ascending: true }),
-    auth.supabase.from("user_profiles").select("user_id, display_name"),
+    auth.supabase
+      .from("user_profiles")
+      .select("*")
+      .order("display_name", { ascending: true }),
     auth.supabase.from("user_applications").select("*"),
     auth.supabase
       .from("application_checklists")
@@ -39,8 +41,9 @@ export default async function CityPlansPage() {
       .order("created_at", { ascending: true }),
   ]);
 
-  const myProfile = profiles?.find((p) => p.user_id === auth.user.id);
-  const partnerProfile = profiles?.find((p) => p.user_id !== auth.user.id);
+  const profileRows = profiles ?? [];
+  const myProfile = profileRows.find((p) => p.user_id === auth.user.id);
+  const partnerProfile = profileRows.find((p) => p.user_id !== auth.user.id);
   const myDisplayName = myProfile?.display_name ?? auth.user.email?.split("@")[0] ?? "You";
   const partnerDisplayName = partnerProfile?.display_name ?? "Partner";
 
@@ -48,6 +51,10 @@ export default async function CityPlansPage() {
     return (
       <CityPlansBoard
         groups={[]}
+        profiles={profileRows}
+        currentUserId={auth.user.id}
+        fxRates={{}}
+        countryNamesById={{}}
         myDisplayName={myDisplayName}
         partnerDisplayName={partnerDisplayName}
       />
@@ -58,27 +65,66 @@ export default async function CityPlansPage() {
   const cityIds = Array.from(new Set(plans.map((p) => p.city_id)));
   const uniIds = Array.from(new Set((shortlistItems ?? []).map((s) => s.university_id)));
 
-  const [{ data: countries }, { data: cities }, { data: universities }, { data: programs }] =
-    await Promise.all([
-      auth.supabase.from("countries").select("id, name").in("id", countryIds),
-      auth.supabase.from("cities").select("id, name").in("id", cityIds),
-      uniIds.length > 0
-        ? auth.supabase.from("universities").select("*").in("id", uniIds)
-        : Promise.resolve({ data: [] as Database["public"]["Tables"]["universities"]["Row"][] }),
-      uniIds.length > 0
-        ? auth.supabase
-            .from("university_programs")
-            .select("*")
-            .in("university_id", uniIds)
-            .order("name", { ascending: true })
-        : Promise.resolve({
-            data: [] as Database["public"]["Tables"]["university_programs"]["Row"][],
-          }),
-    ]);
+  const [
+    { data: allCountries },
+    { data: cities },
+    { data: universities },
+    { data: programs },
+    { data: countryGuides },
+    { data: cityGuides },
+    { data: visaAssessments },
+    { data: fxRows },
+  ] = await Promise.all([
+    auth.supabase.from("countries").select("id, name"),
+    auth.supabase.from("cities").select("id, name").in("id", cityIds),
+    uniIds.length > 0
+      ? auth.supabase.from("universities").select("*").in("id", uniIds)
+      : Promise.resolve({ data: [] as Database["public"]["Tables"]["universities"]["Row"][] }),
+    uniIds.length > 0
+      ? auth.supabase
+          .from("university_programs")
+          .select("*")
+          .in("university_id", uniIds)
+          .order("name", { ascending: true })
+      : Promise.resolve({
+          data: [] as Database["public"]["Tables"]["university_programs"]["Row"][],
+        }),
+    auth.supabase
+      .from("country_relocation_guides")
+      .select("*")
+      .in("country_id", countryIds),
+    auth.supabase
+      .from("city_relocation_guides")
+      .select("*")
+      .in("city_id", cityIds),
+    auth.supabase
+      .from("country_visa_assessments")
+      .select("*")
+      .in("country_id", countryIds),
+    auth.supabase
+      .from("fx_rates")
+      .select("currency, rate_per_usd, as_of, source"),
+  ]);
 
-  const countryById = new Map((countries ?? []).map((c) => [c.id, c.name]));
+  const countryById = new Map((allCountries ?? []).map((c) => [c.id, c.name]));
+  const countryNamesById = Object.fromEntries(
+    (allCountries ?? []).map((c) => [c.id, c.name])
+  );
   const cityById = new Map((cities ?? []).map((c) => [c.id, c.name]));
   const uniById = new Map((universities ?? []).map((u) => [u.id, u]));
+  const countryGuideById = new Map((countryGuides ?? []).map((g) => [g.country_id, g]));
+  const cityGuideById = new Map((cityGuides ?? []).map((g) => [g.city_id, g]));
+  const fxRates = buildFxRateMap(fxRows ?? []);
+
+  const visasByCountry = new Map<
+    string,
+    Database["public"]["Tables"]["country_visa_assessments"]["Row"][]
+  >();
+  for (const v of visaAssessments ?? []) {
+    const list = visasByCountry.get(v.country_id) ?? [];
+    list.push(v);
+    visasByCountry.set(v.country_id, list);
+  }
 
   const programsByUni = new Map<string, Database["public"]["Tables"]["university_programs"]["Row"][]>();
   for (const p of programs ?? []) {
@@ -128,6 +174,9 @@ export default async function CityPlansPage() {
       plan,
       countryName: countryById.get(plan.country_id) ?? plan.country_id,
       cityName: cityById.get(plan.city_id) ?? "Unknown City",
+      countryGuide: countryGuideById.get(plan.country_id) ?? null,
+      cityGuide: cityGuideById.get(plan.city_id) ?? null,
+      visaAssessments: visasByCountry.get(plan.country_id) ?? [],
       items: itemsByPlan.get(plan.id) ?? [],
     }))
     .sort((a, b) => a.countryName.localeCompare(b.countryName) || a.cityName.localeCompare(b.cityName));
@@ -135,6 +184,10 @@ export default async function CityPlansPage() {
   return (
     <CityPlansBoard
       groups={groups}
+      profiles={profileRows}
+      currentUserId={auth.user.id}
+      fxRates={fxRates}
+      countryNamesById={countryNamesById}
       myDisplayName={myDisplayName}
       partnerDisplayName={partnerDisplayName}
     />

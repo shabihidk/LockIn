@@ -2,11 +2,8 @@
 
 import { z } from "zod";
 import {
-  ASSESSMENT_FIELD_GROUPS,
-  PROGRAM_FIELD_GROUPS,
-  UNIVERSITY_FIELD_GROUPS,
+  FIELD_GROUPS_BY_TABLE,
   applyPendingResolution,
-  type FieldGroupSpec,
 } from "@/lib/ai/verified-merge";
 import type { Json } from "@/lib/db/types";
 import { EditableTableSchema, type ActionResult } from "@/lib/validation/common";
@@ -21,13 +18,7 @@ const TABLE_ID_COLUMNS: Record<z.infer<typeof EditableTableSchema>, string> = {
   country_visa_assessments: "id",
 };
 
-const TABLE_FIELD_GROUPS: Partial<
-  Record<z.infer<typeof EditableTableSchema>, readonly FieldGroupSpec[]>
-> = {
-  universities: UNIVERSITY_FIELD_GROUPS,
-  university_profile_assessments: ASSESSMENT_FIELD_GROUPS,
-  university_programs: PROGRAM_FIELD_GROUPS,
-};
+const TABLE_FIELD_GROUPS = FIELD_GROUPS_BY_TABLE;
 
 const ToggleVerifiedSchema = z
   .object({
@@ -103,6 +94,7 @@ export async function toggleVerifiedField(
 
   if (table === "universities") safeRevalidate(`/universities/${recordId}`);
   safeRevalidate("/city-plans");
+  safeRevalidate("/compare");
   return { ok: true, data: { verifiedFields: nextVerified } };
 }
 
@@ -164,6 +156,7 @@ export async function resolvePendingUpdate(
 
   if (table === "universities") safeRevalidate(`/universities/${recordId}`);
   safeRevalidate("/city-plans");
+  safeRevalidate("/compare");
 
   const remainingConflicts = Object.keys(resolved.pendingAiUpdate?.fields ?? {}).length;
   return { ok: true, data: { remainingConflicts } };

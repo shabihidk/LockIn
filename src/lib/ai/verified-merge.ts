@@ -33,6 +33,82 @@ export const PROGRAM_FIELD_GROUPS: readonly FieldGroupSpec[] = [
   { key: "program_url", columns: ["program_url"] },
 ] as const;
 
+export const COUNTRY_GUIDE_FIELD_GROUPS: readonly FieldGroupSpec[] = [
+  { key: "local_currency", columns: ["local_currency"] },
+  { key: "psw_permit_name", columns: ["psw_permit_name"] },
+  { key: "psw_duration_months", columns: ["psw_duration_months"] },
+  { key: "psw_eligibility", columns: ["psw_eligibility"] },
+  { key: "psw_job_search_rules", columns: ["psw_job_search_rules"] },
+  { key: "work_hours_term_weekly", columns: ["work_hours_term_weekly"] },
+  { key: "work_hours_break_weekly", columns: ["work_hours_break_weekly"] },
+  { key: "work_rights_notes", columns: ["work_rights_notes"] },
+  { key: "student_wage_hourly_min", columns: ["student_wage_hourly_min"] },
+  { key: "student_wage_hourly_typical", columns: ["student_wage_hourly_typical"] },
+  { key: "pr_min_years", columns: ["pr_min_years"] },
+  { key: "pr_requirements", columns: ["pr_requirements"] },
+  { key: "citizenship_min_years", columns: ["citizenship_min_years"] },
+  { key: "citizenship_requirements", columns: ["citizenship_requirements"] },
+  { key: "dual_citizenship_allowed", columns: ["dual_citizenship_allowed"] },
+  { key: "healthcare_summary", columns: ["healthcare_summary"] },
+  { key: "dependent_visa_rules", columns: ["dependent_visa_rules"] },
+] as const;
+
+export const CITY_GUIDE_FIELD_GROUPS: readonly FieldGroupSpec[] = [
+  {
+    key: "city_costs",
+    columns: [
+      "cost_currency",
+      "rent_shared_room_monthly",
+      "rent_studio_monthly",
+      "groceries_monthly",
+      "transit_pass_monthly",
+      "insurance_monthly",
+    ],
+  },
+  { key: "local_language_for_jobs", columns: ["local_language_for_jobs"] },
+  { key: "graduate_job_market", columns: ["graduate_job_market"] },
+  { key: "safety_summary", columns: ["safety_summary"] },
+  { key: "climate_summary", columns: ["climate_summary"] },
+] as const;
+
+export const VISA_ASSESSMENT_FIELD_GROUPS: readonly FieldGroupSpec[] = [
+  { key: "student_visa_name", columns: ["student_visa_name"] },
+  { key: "visa_rules_summary", columns: ["visa_rules_summary"] },
+  {
+    key: "financial_proof",
+    columns: ["financial_proof_amount", "financial_proof_currency"],
+  },
+  { key: "financial_proof_period", columns: ["financial_proof_period"] },
+  { key: "financial_proof_method", columns: ["financial_proof_method"] },
+  { key: "visa_fee", columns: ["visa_fee_amount", "visa_fee_currency"] },
+  {
+    key: "processing_days",
+    columns: ["processing_days_min", "processing_days_max"],
+  },
+  { key: "required_documents", columns: ["required_documents"] },
+  { key: "scholarship_eligibility", columns: ["scholarship_eligibility"] },
+] as const;
+
+export type EditableAiTable =
+  | "universities"
+  | "university_programs"
+  | "university_profile_assessments"
+  | "country_relocation_guides"
+  | "city_relocation_guides"
+  | "country_visa_assessments";
+
+export const FIELD_GROUPS_BY_TABLE: Record<
+  EditableAiTable,
+  readonly FieldGroupSpec[]
+> = {
+  universities: UNIVERSITY_FIELD_GROUPS,
+  university_programs: PROGRAM_FIELD_GROUPS,
+  university_profile_assessments: ASSESSMENT_FIELD_GROUPS,
+  country_relocation_guides: COUNTRY_GUIDE_FIELD_GROUPS,
+  city_relocation_guides: CITY_GUIDE_FIELD_GROUPS,
+  country_visa_assessments: VISA_ASSESSMENT_FIELD_GROUPS,
+};
+
 export interface VerifiedStamp {
   by: string;
   at: string;

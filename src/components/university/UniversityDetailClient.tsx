@@ -20,7 +20,7 @@ import {
 import { shortlistUniversity } from "@/actions/shortlist";
 import { updateManualField } from "@/actions/universities";
 import { SetCityDialog } from "@/components/discover/SetCityDialog";
-import { SourceBadge, ToneBadge } from "@/components/ui/Badge";
+import { SourceBadge } from "@/components/ui/Badge";
 import { EmptyNull } from "@/components/ui/EmptyNull";
 import { LinkStatusBadge } from "@/components/university/LinkStatusBadge";
 import {
@@ -28,8 +28,10 @@ import {
   parsePendingUpdate,
 } from "@/components/university/PendingDiffModal";
 import { ProfileAssessments } from "@/components/university/ProfileAssessments";
+import { RelocationTab } from "@/components/university/RelocationTab";
 import { VerifiedBadge } from "@/components/university/VerifiedBadge";
 import type { Database, Json, PortalType } from "@/lib/db/types";
+import type { FxRateMap } from "@/lib/fx/convert";
 import { ProgramPicker } from "./ProgramPicker";
 
 type UniversityRow = Database["public"]["Tables"]["universities"]["Row"];
@@ -37,6 +39,12 @@ type ProgramRow = Database["public"]["Tables"]["university_programs"]["Row"];
 type UserProfileRow = Database["public"]["Tables"]["user_profiles"]["Row"];
 type AssessmentRow =
   Database["public"]["Tables"]["university_profile_assessments"]["Row"];
+type CountryGuideRow =
+  Database["public"]["Tables"]["country_relocation_guides"]["Row"];
+type CityGuideRow =
+  Database["public"]["Tables"]["city_relocation_guides"]["Row"];
+type VisaAssessmentRow =
+  Database["public"]["Tables"]["country_visa_assessments"]["Row"];
 
 interface IntakeWindowItem {
   label: string;
@@ -102,6 +110,11 @@ export function UniversityDetailClient({
   shortlistItemId,
   profiles,
   assessments,
+  countryGuide,
+  cityGuide,
+  visaAssessments,
+  fxRates,
+  countryNamesById,
   currentUserId,
 }: {
   university: UniversityRow;
@@ -111,6 +124,11 @@ export function UniversityDetailClient({
   shortlistItemId: string | null;
   profiles: UserProfileRow[];
   assessments: AssessmentRow[];
+  countryGuide: CountryGuideRow | null;
+  cityGuide: CityGuideRow | null;
+  visaAssessments: VisaAssessmentRow[];
+  fxRates: FxRateMap;
+  countryNamesById: Record<string, string>;
   currentUserId: string;
 }) {
   const router = useRouter();
@@ -395,7 +413,7 @@ export function UniversityDetailClient({
           </div>
         </div>
 
-        <div className="mt-6 flex gap-1.5 border-t border-white/10 pt-4">
+        <div className="mt-6 flex gap-1.5 overflow-x-auto border-t border-white/10 pt-4">
           <button
             type="button"
             onClick={() => setActiveTab("overview")}
@@ -834,17 +852,19 @@ export function UniversityDetailClient({
           />
         </>
       ) : (
-        <section className="rounded-2xl border border-dashed border-white/10 bg-[#111114]/60 p-6">
-          <div className="flex items-center gap-2">
-            <ToneBadge tone="info">Milestone 3</ToneBadge>
-            <h2 className="text-xs font-semibold text-zinc-200">
-              Country &amp; City Relocation Intelligence Tab
-            </h2>
-          </div>
-          <p className="mt-2 text-xs text-zinc-500">
-            Post-study work permits, PR/citizenship timelines, city cost-of-living breakdowns, and passport-specific visa &amp; financial proof assessments unlock in Milestone 3.
-          </p>
-        </section>
+        <RelocationTab
+          countryId={university.country_id}
+          countryName={countryName ?? university.country_id}
+          cityId={university.city_id}
+          cityName={cityName}
+          countryGuide={countryGuide}
+          cityGuide={cityGuide}
+          visaAssessments={visaAssessments}
+          profiles={profiles}
+          currentUserId={currentUserId}
+          fxRates={fxRates}
+          countryNamesById={countryNamesById}
+        />
       )}
 
       {cityDialogMode && (

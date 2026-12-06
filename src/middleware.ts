@@ -3,7 +3,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { NextResponse, type NextRequest } from "next/server";
 import type { Database } from "@/lib/db/types";
 
-const PUBLIC_PATHS = new Set(["/login", "/auth/callback", "/api/health"]);
+const PUBLIC_PATHS = new Set(["/login", "/auth/callback", "/api/health", "/api/cron/fx"]);
 
 function isPublicPath(pathname: string): boolean {
   if (PUBLIC_PATHS.has(pathname)) return true;

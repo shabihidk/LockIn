@@ -4,6 +4,7 @@ import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Loader2, Lock, LockOpen } from "lucide-react";
 import { toggleVerifiedField } from "@/actions/verification";
+import type { EditableAiTable } from "@/lib/ai/verified-merge";
 import type { Json } from "@/lib/db/types";
 
 export function VerifiedBadge({
@@ -15,10 +16,7 @@ export function VerifiedBadge({
   compact = false,
   onChanged,
 }: {
-  table:
-    | "universities"
-    | "university_programs"
-    | "university_profile_assessments";
+  table: EditableAiTable;
   recordId: string;
   fieldGroupKey: string;
   verified: boolean;

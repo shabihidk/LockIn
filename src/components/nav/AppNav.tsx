@@ -7,6 +7,7 @@ import {
   Compass,
   LogOut,
   MapPinned,
+  Scale,
   Settings,
 } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
@@ -14,10 +15,11 @@ import { QuotaMeter, type QuotaMeterData } from "@/components/settings/QuotaMete
 import { useRealtimeStatus } from "@/components/ui/RealtimeProvider";
 
 const NAV_ITEMS = [
-  { href: "/my-applications", label: "My Applications", icon: CheckSquare },
-  { href: "/city-plans", label: "Shared City Plans", icon: MapPinned },
-  { href: "/discover", label: "Discover", icon: Compass },
-  { href: "/settings", label: "Settings & Vault", icon: Settings },
+  { href: "/my-applications", label: "My Applications", mobileLabel: "Apps", icon: CheckSquare },
+  { href: "/city-plans", label: "Shared City Plans", mobileLabel: "Plans", icon: MapPinned },
+  { href: "/compare", label: "Compare", mobileLabel: "Compare", icon: Scale },
+  { href: "/discover", label: "Discover", mobileLabel: "Discover", icon: Compass },
+  { href: "/settings", label: "Settings & Vault", mobileLabel: "Settings", icon: Settings },
 ] as const;
 
 function getInitials(name: string): string {
@@ -164,7 +166,7 @@ export function AppNav({
       {/* Mobile Bottom Tab Bar */}
       <nav
         aria-label="Mobile navigation"
-        className="fixed inset-x-0 bottom-0 z-40 grid grid-cols-4 border-t border-white/10 bg-[#09090B]/95 px-2 py-1.5 backdrop-blur-md md:hidden"
+        className="fixed inset-x-0 bottom-0 z-40 grid grid-cols-5 border-t border-white/10 bg-[#09090B]/95 px-1 py-1.5 backdrop-blur-md md:hidden"
       >
         {NAV_ITEMS.map((item) => {
           const Icon = item.icon;
@@ -176,12 +178,12 @@ export function AppNav({
             <Link
               key={item.href}
               href={item.href}
-              className={`flex flex-col items-center gap-1 rounded-lg py-1.5 text-[10px] font-medium ${
+              className={`flex flex-col items-center gap-1 rounded-lg px-1 py-1.5 text-[10px] font-medium ${
                 active ? "text-indigo-300" : "text-zinc-500 hover:text-zinc-300"
               }`}
             >
               <Icon className="h-4 w-4" />
-              <span className="truncate">{item.label.replace("Shared ", "").replace(" & Vault", "")}</span>
+              <span className="truncate">{item.mobileLabel}</span>
             </Link>
           );
         })}
