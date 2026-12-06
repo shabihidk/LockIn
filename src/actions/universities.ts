@@ -29,6 +29,7 @@ export interface UniversitySearchResult {
   city_id: string | null;
   city_name: string | null;
   website_url: string | null;
+  image_url: string | null;
   source: UniversityRow["source"];
   shortlist_item_id: string | null;
 }
@@ -61,7 +62,7 @@ export async function searchUniversities(
   let dbQuery = ctx.supabase
     .from("universities")
     .select(
-      "id, name, aliases, country_id, city_id, website_url, source, countries(name), cities(name), shortlist_items(id)"
+      "id, name, aliases, country_id, city_id, website_url, image_url, source, countries(name), cities(name), shortlist_items(id)"
     )
     .order("name", { ascending: true })
     .limit(limit);
@@ -119,6 +120,7 @@ export async function searchUniversities(
       country_id: string;
       city_id: string | null;
       website_url: string | null;
+      image_url: string | null;
       source: UniversityRow["source"];
       countries: { name: string } | null;
       cities: { name: string } | null;
@@ -137,6 +139,7 @@ export async function searchUniversities(
       city_id: raw.city_id,
       city_name: raw.cities?.name ?? null,
       website_url: raw.website_url,
+      image_url: raw.image_url ?? null,
       source: raw.source,
       shortlist_item_id: shortlist,
     };

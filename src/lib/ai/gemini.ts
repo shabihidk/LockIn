@@ -47,6 +47,7 @@ export interface GroundedJsonResult {
   rawJson: unknown;
   webSearchQueriesCount: number;
   webSearchQueries: string[];
+  images?: string[];
   promptTokens: number | null;
   outputTokens: number | null;
 }
@@ -232,6 +233,7 @@ export async function generateGroundedJson(
       rawJson: sanitizedJson,
       webSearchQueriesCount: search.queriesExecuted,
       webSearchQueries: req.searchQueries.slice(0, search.queriesExecuted),
+      images: search.images,
       promptTokens: response.usageMetadata?.promptTokenCount ?? null,
       outputTokens: response.usageMetadata?.candidatesTokenCount ?? null,
     };

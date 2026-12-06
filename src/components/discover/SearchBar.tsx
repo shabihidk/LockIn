@@ -1,5 +1,6 @@
 "use client";
 
+import { useMemo } from "react";
 import { Search } from "lucide-react";
 
 type CountryOption = { id: string; name: string };
@@ -40,17 +41,26 @@ export function SearchBar({
   loading: boolean;
   onSubmit: (e: React.FormEvent) => void;
 }) {
+  const quickCities = useMemo(() => {
+    const base = cities.slice(0, 16);
+    if (cityId && !base.some((c) => c.id === cityId)) {
+      const selected = cities.find((c) => c.id === cityId);
+      if (selected) return [...base, selected];
+    }
+    return base;
+  }, [cities, cityId]);
+
   return (
-    <div className="space-y-3 rounded-2xl border border-white/10 bg-[#111114] p-4 shadow-[0_1px_0_0_rgba(255,255,255,0.04)_inset]">
-      <form onSubmit={onSubmit} className="flex flex-col gap-3 sm:flex-row">
+    <div className="space-y-3.5 rounded-2xl border border-white/[0.06] bg-[#18181B] p-4 sm:p-5">
+      <form onSubmit={onSubmit} className="flex flex-col gap-3 sm:flex-row sm:items-center">
         <div className="relative flex-1">
-          <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-500" />
+          <Search className="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-[#7A7A82]" />
           <input
             type="search"
             value={query}
             onChange={(e) => onQueryChange(e.target.value)}
             placeholder="Search 33,700+ universities by name, acronym, city, or country..."
-            className="w-full rounded-xl border border-white/10 bg-zinc-950 py-2.5 pl-10 pr-3.5 text-sm text-zinc-100 placeholder:text-zinc-500 outline-hidden transition focus:border-indigo-500/70 focus:ring-2 focus:ring-indigo-500/20"
+            className="min-h-[46px] w-full rounded-full border border-white/[0.08] bg-[#141417] py-2.5 pl-11 pr-4 text-base text-[#F5F2EB] placeholder:text-[#7A7A82] outline-hidden transition focus:border-[#D47E52]/65 focus:shadow-[0_0_0_3px_rgba(212,126,82,0.14)] sm:text-sm"
           />
         </div>
 
@@ -58,7 +68,7 @@ export function SearchBar({
           value={countryId}
           onChange={(e) => onCountryChange(e.target.value)}
           aria-label="Filter by country"
-          className="rounded-xl border border-white/10 bg-zinc-950 px-3 py-2.5 text-sm text-zinc-200 outline-hidden focus:border-indigo-500/70 sm:w-48"
+          className="min-h-[44px] rounded-full border border-white/[0.08] bg-[#141417] px-4 py-2 text-base text-[#F5F2EB] outline-hidden transition focus:border-[#D47E52]/65 focus:shadow-[0_0_0_3px_rgba(212,126,82,0.14)] sm:w-48 sm:text-sm"
         >
           <option value="">All countries ({countries.length})</option>
           {countries.map((c) => (
@@ -73,7 +83,7 @@ export function SearchBar({
             value={cityId}
             onChange={(e) => onCityChange(e.target.value)}
             aria-label="Filter by city"
-            className="rounded-xl border border-white/10 bg-zinc-950 px-3 py-2.5 text-sm text-zinc-200 outline-hidden focus:border-indigo-500/70 sm:w-44"
+            className="min-h-[44px] rounded-full border border-white/[0.08] bg-[#141417] px-4 py-2 text-base text-[#F5F2EB] outline-hidden transition focus:border-[#D47E52]/65 focus:shadow-[0_0_0_3px_rgba(212,126,82,0.14)] sm:w-44 sm:text-sm"
           >
             <option value="">All cities</option>
             {cities.map((c) => (
@@ -87,13 +97,13 @@ export function SearchBar({
         <button
           type="submit"
           disabled={loading}
-          className="rounded-xl bg-zinc-100 px-5 py-2.5 text-sm font-medium text-zinc-950 transition hover:bg-white disabled:opacity-50"
+          className="min-h-[44px] shrink-0 rounded-full bg-[#D47E52] px-6 py-2.5 text-sm font-semibold text-[#111113] transition hover:bg-[#E08B60] disabled:opacity-50"
         >
           {loading ? "Searching..." : "Search"}
         </button>
       </form>
 
-      <div className="flex flex-wrap items-center gap-1.5">
+      <div className="-mx-4 flex items-center gap-1.5 overflow-x-auto px-4 no-scrollbar sm:mx-0 sm:px-0">
         {QUICK_COUNTRY_CHIPS.map((chip) => {
           const active = countryId === chip.id;
           return (
@@ -101,10 +111,10 @@ export function SearchBar({
               key={chip.id || "ALL"}
               type="button"
               onClick={() => onCountryChange(chip.id)}
-              className={`rounded-lg border px-2.5 py-1 text-xs font-medium transition ${
+              className={`min-h-[36px] shrink-0 rounded-full border px-3.5 py-1 text-xs transition ${
                 active
-                  ? "border-indigo-500/40 bg-indigo-500/15 text-indigo-300"
-                  : "border-white/10 bg-zinc-950/60 text-zinc-400 hover:border-white/20 hover:text-zinc-200"
+                  ? "border-[#D47E52] bg-[#D47E52] font-semibold text-[#111113]"
+                  : "border-white/[0.06] bg-[#232327] font-medium text-[#A3A3A8] hover:border-white/[0.14] hover:text-[#F5F2EB]"
               }`}
             >
               {chip.label}
@@ -112,6 +122,39 @@ export function SearchBar({
           );
         })}
       </div>
+
+      {countryId && quickCities.length > 0 && (
+        <div className="-mx-4 flex items-center gap-1.5 overflow-x-auto border-t border-white/[0.06] px-4 pt-3 no-scrollbar sm:mx-0 sm:px-0">
+          <button
+            type="button"
+            onClick={() => onCityChange("")}
+            className={`min-h-[34px] shrink-0 rounded-full border px-3 py-1 text-xs transition ${
+              cityId === ""
+                ? "border-[#7C90B8]/50 bg-[#7C90B8]/20 font-semibold text-[#DCE5F5]"
+                : "border-white/[0.06] bg-[#232327] font-medium text-[#A3A3A8] hover:border-white/[0.14] hover:text-[#F5F2EB]"
+            }`}
+          >
+            All cities
+          </button>
+          {quickCities.map((c) => {
+            const active = cityId === c.id;
+            return (
+              <button
+                key={c.id}
+                type="button"
+                onClick={() => onCityChange(c.id)}
+                className={`min-h-[34px] shrink-0 rounded-full border px-3 py-1 text-xs transition ${
+                  active
+                    ? "border-[#7C90B8]/50 bg-[#7C90B8]/20 font-semibold text-[#DCE5F5]"
+                    : "border-white/[0.06] bg-[#232327] font-medium text-[#A3A3A8] hover:border-white/[0.14] hover:text-[#F5F2EB]"
+                }`}
+              >
+                {c.name}
+              </button>
+            );
+          })}
+        </div>
+      )}
     </div>
   );
 }

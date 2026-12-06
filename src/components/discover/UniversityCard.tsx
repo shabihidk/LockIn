@@ -4,6 +4,7 @@ import Link from "next/link";
 import { Check, ExternalLink, MapPin, Plus } from "lucide-react";
 import type { UniversitySearchResult } from "@/actions/universities";
 import { SourceBadge, ToneBadge } from "@/components/ui/Badge";
+import { CoverArt } from "@/components/ui/CoverArt";
 
 export function UniversityCard({
   university,
@@ -17,49 +18,64 @@ export function UniversityCard({
   const isShortlisted = Boolean(university.shortlist_item_id);
 
   return (
-    <article className="group flex flex-col justify-between rounded-2xl border border-white/10 bg-[#111114] p-5 shadow-[0_1px_0_0_rgba(255,255,255,0.04)_inset] transition hover:border-white/20">
+    <article className="group flex flex-col justify-between overflow-hidden rounded-2xl border border-white/[0.06] bg-[#18181B] transition hover:border-white/[0.14] hover:bg-[#1D1D21]">
       <div>
-        <div className="mb-2 flex items-start justify-between gap-3">
+        <div className="relative">
+          <Link href={`/universities/${university.id}`} className="block">
+            <CoverArt
+              imageUrl={university.image_url}
+              title={university.name}
+              subtitle={university.city_name ?? university.country_name}
+              kind="university"
+              monogramSize="md"
+              className="h-28 w-full shrink-0"
+            />
+          </Link>
+          <div className="absolute right-2.5 top-2.5 z-30">
+            <SourceBadge source={university.source} />
+          </div>
+        </div>
+
+        <div className="p-4">
           <Link
             href={`/universities/${university.id}`}
-            className="text-sm font-semibold leading-snug text-zinc-100 transition group-hover:text-indigo-300"
+            className="line-clamp-2 text-[15px] font-semibold leading-snug text-[#F5F2EB] transition group-hover:text-[#F3CBB5]"
           >
             {university.name}
           </Link>
-          <SourceBadge source={university.source} />
-        </div>
 
-        {university.aliases.length > 0 && (
-          <p className="mb-2.5 line-clamp-1 text-xs text-zinc-500">
-            {university.aliases.slice(0, 4).join(" · ")}
-          </p>
-        )}
+          {university.aliases.length > 0 && (
+            <p className="mt-1.5 line-clamp-1 text-xs text-[#7A7A82]">
+              {university.aliases.slice(0, 4).join(" · ")}
+            </p>
+          )}
 
-        <div className="mt-2 flex flex-wrap items-center gap-2 text-xs text-zinc-400">
-          <span className="inline-flex items-center gap-1.5">
-            <MapPin className="h-3.5 w-3.5 shrink-0 text-zinc-500" />
-            {university.city_name ? (
-              <span>
-                {university.city_name},{" "}
-                <span className="text-zinc-500">
-                  {university.country_name ?? university.country_id}
+          <div className="mt-2.5 flex flex-wrap items-center gap-2 text-xs text-[#A3A3A8]">
+            <span className="inline-flex items-center gap-1.5">
+              <MapPin className="h-3.5 w-3.5 shrink-0 text-[#7A7A82]" />
+              {university.city_name ? (
+                <span>
+                  {university.city_name},{" "}
+                  <span className="text-[#7A7A82]">
+                    {university.country_name ?? university.country_id}
+                  </span>
                 </span>
-              </span>
-            ) : (
-              <span className="inline-flex items-center gap-1.5">
-                {university.country_name ?? university.country_id}
-                <ToneBadge tone="warn">City required</ToneBadge>
-              </span>
-            )}
-          </span>
+              ) : (
+                <span className="inline-flex flex-wrap items-center gap-1.5">
+                  <span>{university.country_name ?? university.country_id}</span>
+                  <ToneBadge tone="warn">City required</ToneBadge>
+                </span>
+              )}
+            </span>
+          </div>
         </div>
       </div>
 
-      <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-white/10 pt-3.5">
+      <div className="mx-4 flex flex-wrap items-center justify-between gap-2 border-t border-white/[0.06] py-3.5">
         <div className="flex items-center gap-3">
           <Link
             href={`/universities/${university.id}`}
-            className="text-xs font-medium text-zinc-300 transition hover:text-white"
+            className="text-xs font-medium text-[#A3A3A8] transition hover:text-[#F5F2EB]"
           >
             Open profile
           </Link>
@@ -68,7 +84,7 @@ export function UniversityCard({
               href={university.website_url}
               target="_blank"
               rel="noreferrer"
-              className="inline-flex items-center gap-1 text-xs text-zinc-500 transition hover:text-zinc-300"
+              className="inline-flex items-center gap-1 text-xs text-[#7A7A82] transition hover:text-[#C9D5EC]"
             >
               Website <ExternalLink className="h-3 w-3" />
             </a>
@@ -78,7 +94,7 @@ export function UniversityCard({
         {isShortlisted ? (
           <Link
             href="/city-plans"
-            className="inline-flex items-center gap-1.5 rounded-lg border border-emerald-500/25 bg-emerald-500/10 px-2.5 py-1.5 text-xs font-medium text-emerald-300 transition hover:bg-emerald-500/20"
+            className="inline-flex min-h-[36px] items-center gap-1.5 rounded-full border border-[#34D399]/30 bg-[#34D399]/12 px-3.5 py-1.5 text-xs font-medium text-[#6EE7B7] transition hover:bg-[#34D399]/20"
           >
             <Check className="h-3.5 w-3.5" />
             Shortlisted
@@ -88,7 +104,7 @@ export function UniversityCard({
             type="button"
             disabled={shortlisting}
             onClick={() => onShortlist(university)}
-            className="inline-flex items-center gap-1 rounded-lg bg-zinc-100 px-3 py-1.5 text-xs font-medium text-zinc-950 transition hover:bg-white disabled:opacity-50"
+            className="inline-flex min-h-[36px] items-center gap-1.5 rounded-full bg-[#D47E52] px-4 py-1.5 text-xs font-semibold text-[#111113] transition hover:bg-[#E08B60] disabled:opacity-50"
           >
             <Plus className="h-3.5 w-3.5" />
             {shortlisting ? "Adding..." : "Shortlist"}

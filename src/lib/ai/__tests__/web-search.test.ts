@@ -77,14 +77,49 @@ describe("Tavily web search helper", () => {
       search_depth: "basic",
       max_results: 5,
       include_answer: false,
+      include_images: true,
     });
 
     expect(res.queriesExecuted).toBe(2);
     expect(res.results).toHaveLength(3);
+    expect(res.images).toEqual([]);
     expect(res.results[0].content).toHaveLength(120);
     expect(
       canonicalizeSearchUrl("https://www.tum.de/en/studies/application/?utm_medium=cpc#top")
     ).toBe("https://tum.de/en/studies/application");
+  });
+
+  it("extracts deduplicated HTTPS images from Tavily string and object entries while skipping HTTP", async () => {
+    const fetchMock = vi.fn().mockResolvedValue(
+      new Response(
+        JSON.stringify({
+          results: [
+            {
+              title: "Campus",
+              url: "https://tum.de/campus",
+              content: "Campus overview",
+            },
+          ],
+          images: [
+            "http://insecure.example.edu/campus.jpg",
+            "https://www.tum.de/media/campus.jpg",
+            { url: "https://tum.de/media/campus.jpg?utm_source=tavily" },
+            { url: "https://upload.wikimedia.org/wikipedia/commons/tum.jpg" },
+          ],
+        }),
+        { status: 200, headers: { "Content-Type": "application/json" } }
+      )
+    );
+
+    const res = await searchWebWithTavily(["TUM campus"], {
+      apiKey: "test-tavily-key",
+      fetchFn: fetchMock as unknown as typeof fetch,
+    });
+
+    expect(res.images).toEqual([
+      "https://www.tum.de/media/campus.jpg",
+      "https://upload.wikimedia.org/wikipedia/commons/tum.jpg",
+    ]);
   });
 
   it("strips hallucinated source_urls while keeping verbatim retrieved URLs", () => {

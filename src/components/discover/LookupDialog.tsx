@@ -5,7 +5,7 @@ import { AlertTriangle, Loader2, Search, Sparkles } from "lucide-react";
 import { Modal } from "@/components/ui/Modal";
 
 const INPUT_CLASS =
-  "w-full rounded-xl border border-white/10 bg-zinc-950 px-3 py-2 text-sm text-zinc-100 placeholder:text-zinc-500 outline-hidden focus:border-indigo-500/70";
+  "min-h-[44px] w-full rounded-xl border border-white/[0.08] bg-[#141417] px-3.5 py-2.5 text-base text-[#F5F2EB] placeholder:text-[#7A7A82] outline-hidden transition focus:border-[#D47E52]/65 focus:shadow-[0_0_0_3px_rgba(212,126,82,0.14)] sm:text-sm";
 
 export function LookupDialog({
   open,
@@ -98,7 +98,7 @@ export function LookupDialog({
     >
       <form onSubmit={handleSubmit} className="space-y-4">
         <div>
-          <label className="mb-1.5 block text-xs font-medium text-zinc-300">
+          <label className="mb-1.5 block text-xs font-medium text-[#A3A3A8]">
             University Name
           </label>
           <input
@@ -113,7 +113,7 @@ export function LookupDialog({
 
         <div className="grid gap-3 sm:grid-cols-2">
           <div>
-            <label className="mb-1.5 block text-xs font-medium text-zinc-300">
+            <label className="mb-1.5 block text-xs font-medium text-[#A3A3A8]">
               City (optional)
             </label>
             <input
@@ -127,7 +127,7 @@ export function LookupDialog({
           </div>
 
           <div>
-            <label className="mb-1.5 block text-xs font-medium text-zinc-300">
+            <label className="mb-1.5 block text-xs font-medium text-[#A3A3A8]">
               Country (optional)
             </label>
             <select
@@ -147,7 +147,7 @@ export function LookupDialog({
         </div>
 
         <div>
-          <label className="mb-1.5 block text-xs font-medium text-zinc-300">
+          <label className="mb-1.5 block text-xs font-medium text-[#A3A3A8]">
             Official Website URL (optional)
           </label>
           <input
@@ -163,7 +163,7 @@ export function LookupDialog({
         {error && (
           <div
             role="alert"
-            className="flex items-start gap-2 rounded-xl border border-rose-500/30 bg-rose-500/10 px-3 py-2.5 text-xs text-rose-300"
+            className="flex items-start gap-2 rounded-xl border border-[#F87171]/30 bg-[#F87171]/10 px-3.5 py-2.5 text-xs text-[#FECACA]"
           >
             <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
             <span>{error}</span>
@@ -171,7 +171,7 @@ export function LookupDialog({
         )}
 
         {notFound && (
-          <div className="space-y-2 rounded-xl border border-amber-500/30 bg-amber-500/10 p-3 text-xs text-amber-200">
+          <div className="space-y-2.5 rounded-xl border border-[#F59E0B]/30 bg-[#F59E0B]/10 p-3.5 text-xs text-[#FDE68A]">
             <p>
               No matching university could be verified from grounded search sources.
             </p>
@@ -181,7 +181,7 @@ export function LookupDialog({
                 onClose();
                 onSwitchToManual();
               }}
-              className="rounded-lg border border-amber-400/40 bg-amber-500/20 px-3 py-1.5 text-xs font-medium text-amber-100 hover:bg-amber-500/30"
+              className="min-h-[36px] rounded-full border border-[#F59E0B]/40 bg-[#F59E0B]/20 px-3.5 py-1.5 text-xs font-medium text-[#FDE68A] transition hover:bg-[#F59E0B]/30"
             >
               Add Manually Offline Instead
             </button>
@@ -193,14 +193,14 @@ export function LookupDialog({
             type="button"
             disabled={loading}
             onClick={onClose}
-            className="rounded-xl border border-white/10 bg-white/[0.04] px-4 py-2 text-xs font-medium text-zinc-300 hover:bg-white/[0.08] disabled:opacity-50"
+            className="min-h-[42px] rounded-full border border-white/[0.08] bg-[#232327] px-5 py-2 text-xs font-medium text-[#F5F2EB] transition hover:bg-[#2B2B31] disabled:opacity-50"
           >
             Cancel
           </button>
           <button
             type="submit"
             disabled={loading}
-            className="inline-flex items-center gap-1.5 rounded-xl bg-indigo-500 px-4 py-2 text-xs font-medium text-white transition hover:bg-indigo-400 disabled:opacity-60"
+            className="inline-flex min-h-[42px] items-center gap-1.5 rounded-full bg-[#D47E52] px-5 py-2 text-xs font-semibold text-[#111113] transition hover:bg-[#E08B60] disabled:opacity-60"
           >
             {loading ? (
               <>

@@ -10,6 +10,7 @@ export interface WebSearchResult {
 
 export interface WebSearchResponse {
   results: WebSearchResult[];
+  images: string[];
   queriesExecuted: number;
 }
 
@@ -100,7 +101,7 @@ export async function searchWebWithTavily(
     new Set(queries.map((q) => q.trim()).filter(Boolean))
   );
   if (cleanedQueries.length === 0) {
-    return { results: [], queriesExecuted: 0 };
+    return { results: [], images: [], queriesExecuted: 0 };
   }
 
   const maxResults = options.maxResults ?? DEFAULT_MAX_RESULTS;
@@ -111,7 +112,9 @@ export async function searchWebWithTavily(
   const fetchFn = options.fetchFn ?? fetch;
 
   const seenCanonical = new Set<string>();
+  const seenImages = new Set<string>();
   const results: WebSearchResult[] = [];
+  const images: string[] = [];
   let totalChars = 0;
   let queriesExecuted = 0;
   let lastError: WebSearchError | null = null;
@@ -132,6 +135,7 @@ export async function searchWebWithTavily(
           search_depth: "basic",
           max_results: maxResults,
           include_answer: false,
+          include_images: true,
         }),
         signal: AbortSignal.timeout(timeoutMs),
       });
@@ -217,6 +221,28 @@ export async function searchWebWithTavily(
         ? ((payload as { results: unknown[] }).results ?? [])
         : [];
 
+    const rawImages =
+      payload &&
+      typeof payload === "object" &&
+      !Array.isArray(payload) &&
+      Array.isArray((payload as { images?: unknown }).images)
+        ? ((payload as { images: unknown[] }).images ?? [])
+        : [];
+
+    for (const img of rawImages) {
+      const candidate =
+        typeof img === "string"
+          ? img.trim()
+          : img && typeof img === "object" && !Array.isArray(img) && typeof (img as { url?: unknown }).url === "string"
+            ? (img as { url: string }).url.trim()
+            : "";
+      if (!candidate.startsWith("https://")) continue;
+      const canonicalImg = canonicalizeSearchUrl(candidate) ?? candidate;
+      if (seenImages.has(canonicalImg)) continue;
+      seenImages.add(canonicalImg);
+      images.push(candidate);
+    }
+
     for (const item of rawResults) {
       if (totalChars >= maxTotalChars) break;
       if (!item || typeof item !== "object" || Array.isArray(item)) continue;
@@ -254,7 +280,7 @@ export async function searchWebWithTavily(
     throw lastError;
   }
 
-  return { results, queriesExecuted };
+  return { results, images, queriesExecuted };
 }
 
 export function formatWebSearchContext(

@@ -62,11 +62,11 @@ export function VerifiedBadge({
             : "Click to lock this field against silent AI overwrites."
         }
         className={`inline-flex items-center gap-1 rounded-full border transition disabled:opacity-60 ${
-          compact ? "px-2 py-0.5 text-[11px]" : "px-2.5 py-0.5 text-xs"
+          compact ? "px-2.5 py-0.5 text-[11px]" : "px-3 py-1 text-xs"
         } font-medium ${
           verified
-            ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-300 hover:bg-emerald-500/20"
-            : "border-white/10 bg-white/[0.03] text-zinc-400 hover:border-white/20 hover:bg-white/[0.06] hover:text-zinc-200"
+            ? "border-[#34D399]/30 bg-[#34D399]/12 text-[#6EE7B7] hover:bg-[#34D399]/20"
+            : "border-white/[0.08] bg-[#232327] text-[#A3A3A8] hover:border-white/[0.16] hover:text-[#F5F2EB]"
         }`}
       >
         {isPending ? (
@@ -79,7 +79,7 @@ export function VerifiedBadge({
         <span>{label ?? (verified ? "Verified" : "Lock")}</span>
       </button>
       {error && (
-        <span className="text-[11px] text-rose-400" role="alert">
+        <span className="text-[11px] text-[#FECACA]" role="alert">
           {error}
         </span>
       )}

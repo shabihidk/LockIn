@@ -78,14 +78,17 @@ export function DocumentsVault({
   myDocuments,
   partnerDocuments,
   partnerDisplayName,
+  partnerSlot,
 }: {
   userId: string;
   myDocuments: DocumentRow[];
   partnerDocuments: DocumentRow[];
   partnerDisplayName: string;
+  partnerSlot?: 1 | 2;
 }) {
   const router = useRouter();
   const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const partnerDotClass = partnerSlot === 1 ? "bg-[#D47E52]" : "bg-[#7C90B8]";
 
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [dragActive, setDragActive] = useState(false);
@@ -217,11 +220,11 @@ export function DocumentsVault({
   }
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-6">
       {error && (
         <div
           role="alert"
-          className="rounded-xl border border-rose-500/30 bg-rose-500/10 px-4 py-3 text-sm text-rose-300"
+          className="rounded-2xl border border-[#F87171]/30 bg-[#F87171]/10 px-4 py-3 text-sm text-[#FECACA]"
         >
           {error}
         </div>
@@ -230,17 +233,17 @@ export function DocumentsVault({
       {/* Upload Form */}
       <form
         onSubmit={handleUpload}
-        className="space-y-5 rounded-2xl border border-white/10 bg-[#111114] p-6 shadow-[0_1px_0_0_rgba(255,255,255,0.04)_inset]"
+        className="space-y-5 rounded-2xl border border-white/[0.06] bg-[#18181B] p-5 sm:p-6"
       >
         <div className="flex flex-col justify-between gap-2 sm:flex-row sm:items-center">
           <div>
-            <h2 className="text-sm font-semibold text-zinc-100">Upload to Private Vault</h2>
-            <p className="text-xs text-zinc-400">
+            <h2 className="text-sm font-semibold text-[#F5F2EB]">Upload to Private Vault</h2>
+            <p className="text-xs text-[#A3A3A8]">
               Stored in an encrypted private bucket (10 MB max · PDF, DOC, DOCX, PNG, JPEG). Served only via 120s signed URLs.
             </p>
           </div>
-          <span className="inline-flex items-center gap-1.5 self-start rounded-full border border-white/10 bg-zinc-950 px-2.5 py-1 text-[11px] text-zinc-400">
-            <Lock className="h-3 w-3 text-emerald-400" />
+          <span className="inline-flex items-center gap-1.5 self-start rounded-full border border-white/[0.08] bg-[#141417] px-3 py-1 text-[11px] text-[#A3A3A8]">
+            <Lock className="h-3 w-3 text-[#34D399]" />
             Private by default
           </span>
         </div>
@@ -257,26 +260,28 @@ export function DocumentsVault({
             pickFile(e.dataTransfer.files?.[0]);
           }}
           onClick={() => fileInputRef.current?.click()}
-          className={`flex cursor-pointer flex-col items-center justify-center rounded-xl border border-dashed px-6 py-8 text-center transition ${
+          className={`flex cursor-pointer flex-col items-center justify-center rounded-2xl border border-dashed px-6 py-8 text-center transition ${
             dragActive
-              ? "border-indigo-400 bg-indigo-500/10"
-              : "border-white/15 bg-zinc-950/60 hover:border-white/30 hover:bg-zinc-950"
+              ? "border-[#D47E52] bg-[#D47E52]/10"
+              : "border-white/[0.12] bg-[#141417] hover:border-[#D47E52]/50 hover:bg-[#16161A]"
           }`}
         >
-          <UploadCloud className="mb-2.5 h-7 w-7 text-zinc-400" />
+          <div className="mb-3 flex h-11 w-11 items-center justify-center rounded-full border border-white/[0.08] bg-[#232327] text-[#D47E52]">
+            <UploadCloud className="h-5 w-5" />
+          </div>
           {selectedFile ? (
             <div>
-              <p className="text-sm font-medium text-zinc-100">{selectedFile.name}</p>
-              <p className="mt-0.5 text-xs tabular-nums text-zinc-400">
+              <p className="text-sm font-medium text-[#F5F2EB]">{selectedFile.name}</p>
+              <p className="mt-0.5 text-xs tabular-nums text-[#A3A3A8]">
                 {formatBytes(selectedFile.size)} · Click or drop another file to replace
               </p>
             </div>
           ) : (
             <div>
-              <p className="text-sm font-medium text-zinc-200">
-                Drop a document here, or <span className="text-indigo-400 underline">browse</span>
+              <p className="text-sm font-medium text-[#F5F2EB]">
+                Drop a document here, or <span className="text-[#D47E52] underline">browse</span>
               </p>
-              <p className="mt-1 text-xs text-zinc-500">
+              <p className="mt-1 text-xs text-[#7A7A82]">
                 PDF, Word (.doc/.docx), PNG, or JPEG up to 10 MB
               </p>
             </div>
@@ -292,11 +297,11 @@ export function DocumentsVault({
 
         <div className="grid gap-4 sm:grid-cols-2">
           <div>
-            <label className="mb-1.5 block text-xs font-medium text-zinc-300">Category *</label>
+            <label className="mb-1.5 block text-xs font-medium text-[#A3A3A8]">Category *</label>
             <select
               value={category}
               onChange={(e) => setCategory(e.target.value as DocumentCategory)}
-              className="w-full rounded-xl border border-white/10 bg-zinc-950 px-3 py-2 text-sm text-zinc-100 outline-hidden focus:border-indigo-500/70"
+              className="min-h-[44px] w-full rounded-xl border border-white/[0.08] bg-[#141417] px-3.5 py-2.5 text-base text-[#F5F2EB] outline-hidden transition focus:border-[#D47E52]/65 focus:shadow-[0_0_0_3px_rgba(212,126,82,0.14)] sm:text-sm"
             >
               {CATEGORY_OPTIONS.map((opt) => (
                 <option key={opt.value} value={opt.value}>
@@ -306,7 +311,7 @@ export function DocumentsVault({
             </select>
           </div>
           <div>
-            <label className="mb-1.5 block text-xs font-medium text-zinc-300">Document Title *</label>
+            <label className="mb-1.5 block text-xs font-medium text-[#A3A3A8]">Document Title *</label>
             <input
               type="text"
               required
@@ -314,13 +319,13 @@ export function DocumentsVault({
               value={title}
               onChange={(e) => setTitle(e.target.value)}
               placeholder="e.g. Academic CV — Fall 2027"
-              className="w-full rounded-xl border border-white/10 bg-zinc-950 px-3 py-2 text-sm text-zinc-100 placeholder:text-zinc-500 outline-hidden focus:border-indigo-500/70"
+              className="min-h-[44px] w-full rounded-xl border border-white/[0.08] bg-[#141417] px-3.5 py-2.5 text-base text-[#F5F2EB] placeholder:text-[#7A7A82] outline-hidden transition focus:border-[#D47E52]/65 focus:shadow-[0_0_0_3px_rgba(212,126,82,0.14)] sm:text-sm"
             />
           </div>
         </div>
 
         <div>
-          <label className="mb-1.5 block text-xs font-medium text-zinc-300">
+          <label className="mb-1.5 block text-xs font-medium text-[#A3A3A8]">
             Notes (optional)
           </label>
           <input
@@ -329,20 +334,20 @@ export function DocumentsVault({
             value={notes}
             onChange={(e) => setNotes(e.target.value)}
             placeholder="Version tag, target program, expiry date..."
-            className="w-full rounded-xl border border-white/10 bg-zinc-950 px-3 py-2 text-sm text-zinc-100 placeholder:text-zinc-500 outline-hidden focus:border-indigo-500/70"
+            className="min-h-[44px] w-full rounded-xl border border-white/[0.08] bg-[#141417] px-3.5 py-2.5 text-base text-[#F5F2EB] placeholder:text-[#7A7A82] outline-hidden transition focus:border-[#D47E52]/65 focus:shadow-[0_0_0_3px_rgba(212,126,82,0.14)] sm:text-sm"
           />
         </div>
 
-        <div className="flex flex-col justify-between gap-4 border-t border-white/10 pt-4 sm:flex-row sm:items-center">
-          <label className="inline-flex cursor-pointer items-center gap-2.5 text-sm text-zinc-300">
+        <div className="flex flex-col justify-between gap-4 border-t border-white/[0.06] pt-4 sm:flex-row sm:items-center">
+          <label className="inline-flex cursor-pointer items-center gap-2.5 text-sm text-[#F5F2EB]">
             <input
               type="checkbox"
               checked={shareWithPartner}
               onChange={(e) => setShareWithPartner(e.target.checked)}
-              className="h-4 w-4 rounded border-white/20 bg-zinc-950 accent-indigo-500"
+              className="h-4 w-4 rounded border-white/20 bg-[#141417] accent-[#D47E52]"
             />
             <span>Share with partner</span>
-            <span className="text-xs text-zinc-500">
+            <span className="text-xs text-[#7A7A82]">
               (keep OFF for passports &amp; sensitive IDs)
             </span>
           </label>
@@ -350,7 +355,7 @@ export function DocumentsVault({
           <button
             type="submit"
             disabled={uploading || !selectedFile || !title.trim()}
-            className="inline-flex items-center justify-center gap-2 rounded-xl bg-zinc-100 px-4 py-2 text-sm font-medium text-zinc-950 transition hover:bg-white disabled:opacity-40"
+            className="inline-flex min-h-[42px] items-center justify-center gap-2 rounded-full bg-[#D47E52] px-5 py-2 text-sm font-semibold text-[#111113] transition hover:bg-[#E08B60] disabled:opacity-40"
           >
             <UploadCloud className="h-4 w-4" />
             {uploading ? "Uploading..." : "Upload Document"}
@@ -359,23 +364,23 @@ export function DocumentsVault({
       </form>
 
       {/* My Documents */}
-      <section className="rounded-2xl border border-white/10 bg-[#111114] p-6">
+      <section className="rounded-2xl border border-white/[0.06] bg-[#18181B] p-5 sm:p-6">
         <div className="mb-4 flex items-center justify-between">
-          <h2 className="text-sm font-semibold text-zinc-100">
-            My Documents <span className="tabular-nums text-zinc-500">({myDocuments.length})</span>
+          <h2 className="text-sm font-semibold text-[#F5F2EB]">
+            My Documents <span className="tabular-nums text-[#7A7A82]">({myDocuments.length})</span>
           </h2>
         </div>
 
         {myDocuments.length === 0 ? (
-          <div className="rounded-xl border border-dashed border-white/10 bg-zinc-950/50 p-8 text-center">
-            <FileText className="mx-auto mb-2 h-6 w-6 text-zinc-500" />
-            <p className="text-sm text-zinc-300">No documents uploaded yet.</p>
-            <p className="mt-0.5 text-xs text-zinc-500">
+          <div className="rounded-2xl border border-dashed border-white/[0.1] bg-[#141417] p-8 text-center">
+            <FileText className="mx-auto mb-2 h-6 w-6 text-[#7A7A82]" />
+            <p className="text-sm text-[#F5F2EB]">No documents uploaded yet.</p>
+            <p className="mt-0.5 text-xs text-[#7A7A82]">
               Keep your CVs, transcripts, SOPs, and test reports organized in one place.
             </p>
           </div>
         ) : (
-          <ul className="divide-y divide-white/10">
+          <ul className="divide-y divide-white/[0.06]">
             {myDocuments.map((doc) => (
               <li
                 key={doc.id}
@@ -383,23 +388,23 @@ export function DocumentsVault({
               >
                 <div className="min-w-0">
                   <div className="flex flex-wrap items-center gap-2">
-                    <span className="rounded-md border border-white/10 bg-white/[0.04] px-2 py-0.5 text-[11px] font-medium text-zinc-300">
+                    <span className="rounded-full border border-white/[0.08] bg-[#232327] px-2.5 py-0.5 text-[11px] font-medium text-[#A3A3A8]">
                       {CATEGORY_LABELS[doc.category]}
                     </span>
-                    <span className="truncate text-sm font-medium text-zinc-100">{doc.title}</span>
+                    <span className="truncate text-sm font-medium text-[#F5F2EB]">{doc.title}</span>
                     {doc.is_shared_with_partner ? (
-                      <span className="inline-flex items-center gap-1 rounded-full border border-emerald-500/25 bg-emerald-500/10 px-2 py-0.5 text-[11px] font-medium text-emerald-300">
+                      <span className="inline-flex items-center gap-1 rounded-full border border-[#34D399]/30 bg-[#34D399]/12 px-2.5 py-0.5 text-[11px] font-medium text-[#6EE7B7]">
                         <Share2 className="h-2.5 w-2.5" />
                         Shared
                       </span>
                     ) : (
-                      <span className="inline-flex items-center gap-1 rounded-full border border-white/10 bg-zinc-900 px-2 py-0.5 text-[11px] text-zinc-400">
+                      <span className="inline-flex items-center gap-1 rounded-full border border-white/[0.08] bg-[#232327] px-2.5 py-0.5 text-[11px] text-[#A3A3A8]">
                         <Lock className="h-2.5 w-2.5" />
                         Private
                       </span>
                     )}
                   </div>
-                  <p className="mt-1 truncate text-xs tabular-nums text-zinc-500">
+                  <p className="mt-1 truncate text-xs tabular-nums text-[#7A7A82]">
                     {doc.file_name} · {formatBytes(doc.file_size_bytes)} · Uploaded{" "}
                     {new Date(doc.created_at).toLocaleDateString()}
                     {doc.notes ? ` · ${doc.notes}` : ""}
@@ -411,7 +416,7 @@ export function DocumentsVault({
                     type="button"
                     disabled={busyId === doc.id}
                     onClick={() => void handlePreview(doc.id)}
-                    className="inline-flex items-center gap-1.5 rounded-lg border border-white/10 bg-white/[0.04] px-3 py-1.5 text-xs font-medium text-zinc-200 transition hover:bg-white/[0.08] disabled:opacity-50"
+                    className="inline-flex min-h-[36px] items-center gap-1.5 rounded-full border border-white/[0.08] bg-[#232327] px-3.5 py-1.5 text-xs font-medium text-[#F5F2EB] transition hover:bg-[#2B2B31] disabled:opacity-50"
                   >
                     <ExternalLink className="h-3.5 w-3.5" />
                     Preview / Download
@@ -421,7 +426,7 @@ export function DocumentsVault({
                     type="button"
                     disabled={busyId === doc.id}
                     onClick={() => void handleToggleShare(doc)}
-                    className="inline-flex items-center gap-1.5 rounded-lg border border-white/10 bg-zinc-950 px-3 py-1.5 text-xs font-medium text-zinc-300 transition hover:border-white/20 disabled:opacity-50"
+                    className="inline-flex min-h-[36px] items-center gap-1.5 rounded-full border border-white/[0.08] bg-[#141417] px-3.5 py-1.5 text-xs font-medium text-[#A3A3A8] transition hover:border-white/[0.16] hover:text-[#F5F2EB] disabled:opacity-50"
                   >
                     <Share2 className="h-3.5 w-3.5" />
                     {doc.is_shared_with_partner ? "Make Private" : "Share"}
@@ -432,7 +437,7 @@ export function DocumentsVault({
                     disabled={busyId === doc.id}
                     onClick={() => void handleDelete(doc)}
                     aria-label={`Delete ${doc.title}`}
-                    className="inline-flex items-center gap-1 rounded-lg border border-rose-500/25 bg-rose-500/10 px-2.5 py-1.5 text-xs font-medium text-rose-300 transition hover:bg-rose-500/20 disabled:opacity-50"
+                    className="inline-flex min-h-[36px] min-w-[36px] items-center justify-center rounded-full border border-[#F87171]/25 bg-[#F87171]/10 px-2.5 py-1.5 text-xs font-medium text-[#FECACA] transition hover:bg-[#F87171]/20 disabled:opacity-50"
                   >
                     <Trash2 className="h-3.5 w-3.5" />
                   </button>
@@ -444,25 +449,28 @@ export function DocumentsVault({
       </section>
 
       {/* Partner's Shared Documents */}
-      <section className="rounded-2xl border border-white/10 bg-[#111114] p-6">
+      <section className="rounded-2xl border border-white/[0.06] bg-[#18181B] p-5 sm:p-6">
         <div className="mb-4 flex items-center justify-between">
           <div>
-            <h2 className="text-sm font-semibold text-zinc-100">
-              {partnerDisplayName}&apos;s Shared Documents{" "}
-              <span className="tabular-nums text-zinc-500">({partnerDocuments.length})</span>
+            <h2 className="flex items-center gap-2 text-sm font-semibold text-[#F5F2EB]">
+              <span className={`h-2 w-2 shrink-0 rounded-full ${partnerDotClass}`} />
+              <span>
+                {partnerDisplayName}&apos;s Shared Documents{" "}
+                <span className="tabular-nums text-[#7A7A82]">({partnerDocuments.length})</span>
+              </span>
             </h2>
-            <p className="mt-0.5 text-xs text-zinc-500">
+            <p className="mt-0.5 text-xs text-[#7A7A82]">
               Read-only view of files your partner explicitly chose to share for review.
             </p>
           </div>
         </div>
 
         {partnerDocuments.length === 0 ? (
-          <p className="text-xs text-zinc-500">
+          <p className="text-xs text-[#7A7A82]">
             {partnerDisplayName} hasn&apos;t shared any documents yet.
           </p>
         ) : (
-          <ul className="divide-y divide-white/10">
+          <ul className="divide-y divide-white/[0.06]">
             {partnerDocuments.map((doc) => (
               <li
                 key={doc.id}
@@ -470,12 +478,12 @@ export function DocumentsVault({
               >
                 <div className="min-w-0">
                   <div className="flex flex-wrap items-center gap-2">
-                    <span className="rounded-md border border-white/10 bg-white/[0.04] px-2 py-0.5 text-[11px] font-medium text-zinc-300">
+                    <span className="rounded-full border border-white/[0.08] bg-[#232327] px-2.5 py-0.5 text-[11px] font-medium text-[#A3A3A8]">
                       {CATEGORY_LABELS[doc.category]}
                     </span>
-                    <span className="truncate text-sm font-medium text-zinc-100">{doc.title}</span>
+                    <span className="truncate text-sm font-medium text-[#F5F2EB]">{doc.title}</span>
                   </div>
-                  <p className="mt-1 truncate text-xs tabular-nums text-zinc-500">
+                  <p className="mt-1 truncate text-xs tabular-nums text-[#7A7A82]">
                     {doc.file_name} · {formatBytes(doc.file_size_bytes)} · Uploaded{" "}
                     {new Date(doc.created_at).toLocaleDateString()}
                     {doc.notes ? ` · ${doc.notes}` : ""}
@@ -486,7 +494,7 @@ export function DocumentsVault({
                   type="button"
                   disabled={busyId === doc.id}
                   onClick={() => void handlePreview(doc.id)}
-                  className="inline-flex shrink-0 items-center gap-1.5 self-start rounded-lg border border-white/10 bg-white/[0.04] px-3 py-1.5 text-xs font-medium text-zinc-200 transition hover:bg-white/[0.08] disabled:opacity-50 sm:self-auto"
+                  className="inline-flex min-h-[36px] shrink-0 items-center gap-1.5 self-start rounded-full border border-white/[0.08] bg-[#232327] px-3.5 py-1.5 text-xs font-medium text-[#F5F2EB] transition hover:bg-[#2B2B31] disabled:opacity-50 sm:self-auto"
                 >
                   <ExternalLink className="h-3.5 w-3.5" />
                   Preview / Download

@@ -3,55 +3,63 @@ import { APPLICATION_STATUS_LABELS } from "@/lib/domain/applications";
 
 const STATUS_STYLES: Record<ApplicationStatus, { pill: string; dot: string }> = {
   not_applying: {
-    pill: "border-white/10 bg-zinc-900/90 text-zinc-500",
-    dot: "bg-zinc-600",
+    pill: "border-white/[0.06] bg-[#141417] text-[#7A7A82]",
+    dot: "bg-[#52525B]",
   },
   not_started: {
-    pill: "border-white/10 bg-zinc-800/80 text-zinc-300",
-    dot: "bg-zinc-400",
+    pill: "border-white/[0.08] bg-[#232327] text-[#A3A3A8]",
+    dot: "bg-[#A3A3A8]",
   },
   researching: {
-    pill: "border-sky-500/25 bg-sky-500/10 text-sky-300",
-    dot: "bg-sky-400",
+    pill: "border-[#7C90B8]/30 bg-[#7C90B8]/12 text-[#C9D5EC]",
+    dot: "bg-[#7C90B8]",
   },
   in_progress: {
-    pill: "border-amber-500/25 bg-amber-500/10 text-amber-300",
-    dot: "bg-amber-400",
+    pill: "border-[#D47E52]/32 bg-[#D47E52]/14 text-[#F3CBB5]",
+    dot: "bg-[#D47E52]",
   },
   submitted: {
-    pill: "border-indigo-500/25 bg-indigo-500/10 text-indigo-300",
-    dot: "bg-indigo-400",
+    pill: "border-[#7C90B8]/40 bg-[#7C90B8]/18 text-[#DCE5F5]",
+    dot: "bg-[#9BB0D6]",
   },
   offer_received: {
-    pill: "border-emerald-500/25 bg-emerald-500/10 text-emerald-300",
-    dot: "bg-emerald-400",
+    pill: "border-[#34D399]/32 bg-[#34D399]/12 text-[#6EE7B7]",
+    dot: "bg-[#34D399]",
   },
   waitlisted: {
-    pill: "border-orange-500/25 bg-orange-500/10 text-orange-300",
-    dot: "bg-orange-400",
+    pill: "border-[#F59E0B]/30 bg-[#F59E0B]/12 text-[#FDE68A]",
+    dot: "bg-[#F59E0B]",
   },
   rejected: {
-    pill: "border-rose-500/25 bg-rose-500/10 text-rose-300",
-    dot: "bg-rose-400",
+    pill: "border-[#F87171]/30 bg-[#F87171]/12 text-[#FECACA]",
+    dot: "bg-[#F87171]",
   },
 };
 
 const SOURCE_LABELS: Record<RecordSource, string> = {
   seed_ror: "ROR",
   seed_hipo: "Hipo",
-  seed_ror_hipo: "ROR · Hipo",
+  seed_ror_hipo: "ROR + Hipo",
   ai_city_scan: "AI Scan",
   ai_lookup: "AI Lookup",
   manual: "Custom",
 };
 
-export function StatusBadge({ status }: { status: ApplicationStatus }) {
+export function StatusBadge({
+  status,
+  compact = false,
+}: {
+  status: ApplicationStatus;
+  compact?: boolean;
+}) {
   const style = STATUS_STYLES[status];
   return (
     <span
-      className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs font-medium ${style.pill}`}
+      className={`inline-flex items-center gap-1.5 rounded-full border font-medium ${
+        compact ? "px-2 py-0.5 text-[11px]" : "px-2.5 py-0.5 text-xs"
+      } ${style.pill}`}
     >
-      <span className={`h-1.5 w-1.5 rounded-full ${style.dot}`} />
+      <span className={`h-1.5 w-1.5 shrink-0 rounded-full ${style.dot}`} />
       {APPLICATION_STATUS_LABELS[status]}
     </span>
   );
@@ -59,7 +67,7 @@ export function StatusBadge({ status }: { status: ApplicationStatus }) {
 
 export function SourceBadge({ source }: { source: RecordSource }) {
   return (
-    <span className="inline-flex shrink-0 items-center rounded-md border border-white/10 bg-white/[0.03] px-2 py-0.5 text-[11px] font-medium text-zinc-400">
+    <span className="inline-flex shrink-0 items-center rounded-full border border-white/[0.08] bg-[#232327]/70 px-2.5 py-0.5 text-[11px] font-medium text-[#A3A3A8]">
       {SOURCE_LABELS[source]}
     </span>
   );
@@ -73,10 +81,10 @@ export function ToneBadge({
   tone?: "neutral" | "warn" | "success" | "info";
 }) {
   const styles = {
-    neutral: "border-white/10 bg-white/[0.04] text-zinc-300",
-    warn: "border-amber-500/25 bg-amber-500/10 text-amber-300",
-    success: "border-emerald-500/25 bg-emerald-500/10 text-emerald-300",
-    info: "border-indigo-500/25 bg-indigo-500/10 text-indigo-300",
+    neutral: "border-white/[0.08] bg-[#232327] text-[#F5F2EB]",
+    warn: "border-[#F59E0B]/30 bg-[#F59E0B]/12 text-[#FDE68A]",
+    success: "border-[#34D399]/30 bg-[#34D399]/12 text-[#6EE7B7]",
+    info: "border-[#7C90B8]/32 bg-[#7C90B8]/14 text-[#C9D5EC]",
   }[tone];
   return (
     <span

@@ -234,12 +234,12 @@ export function DiscoverClient({
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
+      <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
         <div>
-          <h1 className="text-2xl font-semibold tracking-tight text-zinc-100">
+          <h1 className="font-serif-display text-3xl font-medium tracking-[-0.02em] text-[#F5F2EB] sm:text-4xl">
             Discover Universities
           </h1>
-          <p className="mt-1 text-sm text-zinc-400">
+          <p className="mt-1.5 text-sm text-[#A3A3A8]">
             Instant trigram search across 33,700+ global institutions, or add custom universities offline.
           </p>
         </div>
@@ -248,7 +248,7 @@ export function DiscoverClient({
           <button
             type="button"
             onClick={() => setLookupOpen(true)}
-            className="inline-flex items-center gap-1.5 rounded-xl bg-indigo-500 px-4 py-2 text-xs font-medium text-white transition hover:bg-indigo-400"
+            className="inline-flex min-h-[40px] items-center gap-1.5 rounded-full bg-[#D47E52] px-4 py-2 text-xs font-semibold text-[#111113] transition hover:bg-[#E08B60]"
           >
             <Sparkles className="h-4 w-4" />
             Lookup Any University (AI)
@@ -256,7 +256,7 @@ export function DiscoverClient({
           <button
             type="button"
             onClick={() => setManualOpen(true)}
-            className="inline-flex items-center gap-1.5 rounded-xl border border-white/10 bg-white/[0.04] px-4 py-2 text-xs font-medium text-zinc-200 transition hover:bg-white/[0.08]"
+            className="inline-flex min-h-[40px] items-center gap-1.5 rounded-full border border-white/[0.08] bg-[#232327] px-4 py-2 text-xs font-medium text-[#F5F2EB] transition hover:border-white/[0.16] hover:bg-[#2B2B31]"
           >
             <Plus className="h-4 w-4" />
             Add Custom University
@@ -291,10 +291,10 @@ export function DiscoverClient({
       />
 
       {scanCandidates.length > 0 && results.length < 5 && (
-        <div className="flex flex-col justify-between gap-3 rounded-2xl border border-indigo-500/30 bg-indigo-500/[0.08] px-4 py-3.5 text-xs text-indigo-100 sm:flex-row sm:items-center">
+        <div className="flex flex-col justify-between gap-3 rounded-2xl border border-[#7C90B8]/30 bg-gradient-to-r from-[#7C90B8]/12 via-[#18181B] to-[#D47E52]/10 px-4 py-4 text-xs text-[#F5F2EB] sm:flex-row sm:items-center">
           <div className="space-y-1">
             <div className="flex flex-wrap items-center gap-2 font-medium">
-              <Sparkles className="h-4 w-4 shrink-0 text-indigo-300" />
+              <Sparkles className="h-4 w-4 shrink-0 text-[#D47E52]" />
               <span>
                 Only {results.length} {results.length === 1 ? "institution" : "institutions"} found locally
                 {(() => {
@@ -306,7 +306,7 @@ export function DiscoverClient({
                 .
               </span>
             </div>
-            <p className="text-[11px] text-indigo-200/75">
+            <p className="text-[11px] text-[#A3A3A8]">
               Run a Tier 2 live web scan to discover additional universities, applied-sciences institutes, and branch campuses without duplicating existing rows.
             </p>
           </div>
@@ -317,7 +317,7 @@ export function DiscoverClient({
                 value={selectedScanCityId}
                 onChange={(e) => setSelectedScanCityId(e.target.value)}
                 aria-label="Select city for web scan"
-                className="rounded-xl border border-indigo-400/30 bg-zinc-950 px-2.5 py-1.5 text-xs text-zinc-100 outline-hidden"
+                className="min-h-[40px] rounded-full border border-white/[0.1] bg-[#141417] px-3.5 py-1.5 text-base text-[#F5F2EB] outline-hidden focus:border-[#D47E52]/65 sm:text-xs"
               >
                 {scanCandidates.map((c) => (
                   <option key={c.id} value={c.id}>
@@ -330,7 +330,7 @@ export function DiscoverClient({
               type="button"
               disabled={scanningCity}
               onClick={() => void handleCityScan(false)}
-              className="inline-flex items-center gap-1.5 rounded-xl bg-indigo-500 px-3.5 py-2 text-xs font-medium text-white transition hover:bg-indigo-400 disabled:opacity-60"
+              className="inline-flex min-h-[40px] items-center gap-1.5 rounded-full bg-[#D47E52] px-4 py-2 text-xs font-semibold text-[#111113] transition hover:bg-[#E08B60] disabled:opacity-60"
             >
               {scanningCity ? (
                 <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -355,17 +355,17 @@ export function DiscoverClient({
       {scanBanner && (
         <div
           role={scanBanner.tone === "error" ? "alert" : "status"}
-          className={`flex flex-col justify-between gap-3 rounded-2xl border px-4 py-3 text-xs sm:flex-row sm:items-center ${
+          className={`flex flex-col justify-between gap-3 rounded-2xl border px-4 py-3.5 text-xs sm:flex-row sm:items-center ${
             scanBanner.tone === "success"
-              ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-200"
+              ? "border-[#34D399]/30 bg-[#34D399]/10 text-[#6EE7B7]"
               : scanBanner.tone === "warning"
-                ? "border-amber-500/30 bg-amber-500/10 text-amber-200"
-                : "border-rose-500/30 bg-rose-500/10 text-rose-200"
+                ? "border-[#F59E0B]/30 bg-[#F59E0B]/10 text-[#FDE68A]"
+                : "border-[#F87171]/30 bg-[#F87171]/10 text-[#FECACA]"
           }`}
         >
-          <div className="flex items-start gap-2">
+          <div className="flex items-start gap-2.5">
             {scanBanner.tone === "success" ? (
-              <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-400" />
+              <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-[#34D399]" />
             ) : (
               <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
             )}
@@ -379,7 +379,7 @@ export function DiscoverClient({
               type="button"
               disabled={scanningCity}
               onClick={() => void handleCityScan(true)}
-              className="inline-flex shrink-0 items-center gap-1.5 self-start rounded-lg border border-amber-400/40 bg-amber-500/20 px-3 py-1.5 text-xs font-medium text-amber-100 hover:bg-amber-500/30 sm:self-auto"
+              className="inline-flex min-h-[36px] shrink-0 items-center gap-1.5 self-start rounded-full border border-[#F59E0B]/40 bg-[#F59E0B]/20 px-3.5 py-1.5 text-xs font-medium text-[#FDE68A] transition hover:bg-[#F59E0B]/30 sm:self-auto"
             >
               <RefreshCw className="h-3.5 w-3.5" />
               Force Scan Anyway
@@ -391,30 +391,30 @@ export function DiscoverClient({
       {error && (
         <div
           role="alert"
-          className="rounded-xl border border-rose-500/30 bg-rose-500/10 px-4 py-3 text-sm text-rose-300"
+          className="rounded-2xl border border-[#F87171]/30 bg-[#F87171]/10 px-4 py-3 text-sm text-[#FECACA]"
         >
           {error}
         </div>
       )}
 
-      <div className="flex items-center justify-between text-xs text-zinc-500">
+      <div className="flex items-center justify-between text-xs text-[#7A7A82]">
         <span className="tabular-nums">
           Showing {results.length} {results.length === 1 ? "institution" : "institutions"}
         </span>
       </div>
 
       {results.length === 0 ? (
-        <div className="rounded-2xl border border-dashed border-white/15 bg-[#111114] p-12 text-center">
-          <Compass className="mx-auto mb-3 h-7 w-7 text-zinc-500" />
-          <p className="text-sm font-medium text-zinc-200">No universities matched locally.</p>
-          <p className="mt-1 text-xs text-zinc-500">
+        <div className="rounded-2xl border border-dashed border-white/[0.12] bg-[#18181B] p-12 text-center">
+          <Compass className="mx-auto mb-3 h-7 w-7 text-[#7A7A82]" />
+          <p className="text-sm font-medium text-[#F5F2EB]">No universities matched locally.</p>
+          <p className="mt-1 text-xs text-[#A3A3A8]">
             Try a broader keyword or add the university manually with zero external API calls.
           </p>
-          <div className="mt-5 flex flex-wrap justify-center gap-2">
+          <div className="mt-5 flex flex-wrap justify-center gap-2.5">
             <button
               type="button"
               onClick={() => setLookupOpen(true)}
-              className="inline-flex items-center gap-1.5 rounded-xl bg-indigo-500 px-4 py-2 text-xs font-medium text-white hover:bg-indigo-400"
+              className="inline-flex min-h-[40px] items-center gap-1.5 rounded-full bg-[#D47E52] px-4 py-2 text-xs font-semibold text-[#111113] transition hover:bg-[#E08B60]"
             >
               <Sparkles className="h-3.5 w-3.5" />
               Lookup with AI
@@ -422,7 +422,7 @@ export function DiscoverClient({
             <button
               type="button"
               onClick={() => setManualOpen(true)}
-              className="inline-flex items-center gap-1.5 rounded-xl bg-zinc-100 px-4 py-2 text-xs font-medium text-zinc-950 hover:bg-white"
+              className="inline-flex min-h-[40px] items-center gap-1.5 rounded-full border border-white/[0.08] bg-[#232327] px-4 py-2 text-xs font-medium text-[#F5F2EB] transition hover:bg-[#2B2B31]"
             >
               <Plus className="h-3.5 w-3.5" />
               Add Custom University

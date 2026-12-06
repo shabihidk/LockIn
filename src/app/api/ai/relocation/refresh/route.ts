@@ -1,4 +1,4 @@
-import { NextResponse, type NextRequest } from "next/server";
+import { NextResponse, after, type NextRequest } from "next/server";
 import { z } from "zod";
 import { generateGroundedJson } from "@/lib/ai/gemini";
 import { salvageRelocation } from "@/lib/ai/partial-parse";
@@ -19,6 +19,11 @@ import {
 } from "@/lib/ai/verified-merge";
 import { buildRelocationQueries } from "@/lib/ai/web-search";
 import type { AiOperation, Database, Json } from "@/lib/db/types";
+import {
+  ensureCityCover,
+  isCoverCacheFresh,
+  pickSafeImageCandidate,
+} from "@/lib/media/fetch-cover";
 import { requireAllowedUser } from "@/lib/supabase/server";
 import { IsoCountrySchema } from "@/lib/validation/common";
 
@@ -112,7 +117,7 @@ export async function POST(request: NextRequest) {
     cityId
       ? authCheck.supabase
           .from("cities")
-          .select("id, name, country_id")
+          .select("id, name, country_id, image_url, image_fetched_at")
           .eq("id", cityId)
           .maybeSingle()
       : Promise.resolve({ data: null, error: null }),
@@ -498,6 +503,26 @@ export async function POST(request: NextRequest) {
             }
           }
           visaCount += 1;
+        }
+      }
+
+      if (city && !city.image_url) {
+        const tavilyCityCover = await pickSafeImageCandidate(gemini.images ?? [], "city");
+        if (tavilyCityCover) {
+          await supabase.rpc("set_city_cover", {
+            p_city_id: city.id,
+            p_image_url: tavilyCityCover,
+            p_image_source: "tavily",
+            p_fetched_at: nowIso,
+          });
+        } else if (!isCoverCacheFresh(city.image_url, city.image_fetched_at)) {
+          try {
+            after(async () => {
+              await ensureCityCover(supabase, city.id).catch(() => undefined);
+            });
+          } catch {
+            // Ignore when outside Next.js request scope
+          }
         }
       }
 

@@ -106,10 +106,14 @@ async function assertSafeDns(
   hostname: string,
   lookup: (hostname: string) => Promise<Array<{ address: string; family: number }>>
 ): Promise<boolean> {
-  if (net.isIP(hostname)) {
-    return !isPrivateOrReservedIp(hostname);
+  const bare =
+    hostname.startsWith("[") && hostname.endsWith("]")
+      ? hostname.slice(1, -1)
+      : hostname;
+  if (net.isIP(bare)) {
+    return !isPrivateOrReservedIp(bare);
   }
-  const records = await lookup(hostname);
+  const records = await lookup(bare);
   if (!records || records.length === 0) return false;
   return records.every((rec) => !isPrivateOrReservedIp(rec.address));
 }
@@ -205,3 +209,68 @@ export async function validateAdmissionsUrl(
 }
 
 export { buildAdmissionsFallbackUrl } from "./fallback";
+
+const RESERVED_HOST_SUFFIXES = [".local", ".internal", ".localhost"];
+
+export async function validateSafeHttpsUrl(
+  rawUrl: string | null | undefined,
+  deps: Pick<UrlValidatorDeps, "lookup"> = {}
+): Promise<{ ok: true; url: string } | { ok: false; reason: string }> {
+  if (!rawUrl || !rawUrl.trim()) {
+    return { ok: false, reason: "empty_url" };
+  }
+  const trimmed = rawUrl.trim();
+  if (trimmed.length > 1024) {
+    return { ok: false, reason: "url_too_long" };
+  }
+
+  let parsed: URL;
+  try {
+    parsed = new URL(trimmed);
+  } catch {
+    return { ok: false, reason: "invalid_url" };
+  }
+
+  if (parsed.protocol !== "https:") {
+    return { ok: false, reason: "invalid_scheme" };
+  }
+
+  if (parsed.username || parsed.password) {
+    return { ok: false, reason: "credentials_in_url" };
+  }
+
+  if (parsed.port !== "" && parsed.port !== "443") {
+    return { ok: false, reason: "non_standard_port" };
+  }
+
+  const rawHost = parsed.hostname.toLowerCase();
+  const host =
+    rawHost.startsWith("[") && rawHost.endsWith("]")
+      ? rawHost.slice(1, -1)
+      : rawHost;
+  if (
+    !host ||
+    host === "localhost" ||
+    RESERVED_HOST_SUFFIXES.some((suffix) => host.endsWith(suffix))
+  ) {
+    return { ok: false, reason: "reserved_host" };
+  }
+
+  if (net.isIP(host) && isPrivateOrReservedIp(host)) {
+    return { ok: false, reason: "ssrf_blocked_ip" };
+  }
+
+  const lookup =
+    deps.lookup ?? ((hostname: string) => dns.lookup(hostname, { all: true }));
+
+  try {
+    const safeDns = await assertSafeDns(host, lookup);
+    if (!safeDns) {
+      return { ok: false, reason: "ssrf_blocked_ip" };
+    }
+  } catch {
+    return { ok: false, reason: "dns_lookup_failed" };
+  }
+
+  return { ok: true, url: parsed.href };
+}

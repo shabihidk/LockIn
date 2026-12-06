@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 160" fill="none">
+  <rect width="160" height="160" rx="34" fill="#141316" />
+  <defs>
+    <mask id="lockin-icon-left" maskUnits="userSpaceOnUse">
+      <rect x="0" y="0" width="160" height="160" fill="#ffffff" />
+      <path
+        d="M 65.93 69.06 A 32 32 0 0 1 96 48 L 108 48"
+        stroke="#000000"
+        strokeWidth="29"
+        strokeLinecap="round"
+        fill="none"
+      />
+    </mask>
+    <mask id="lockin-icon-right" maskUnits="userSpaceOnUse">
+      <rect x="0" y="0" width="160" height="160" fill="#ffffff" />
+      <path
+        d="M 94.07 90.94 A 32 32 0 0 1 64 112 L 52 112"
+        stroke="#000000"
+        strokeWidth="29"
+        strokeLinecap="round"
+        fill="none"
+      />
+    </mask>
+  </defs>
+  <path
+    d="M 33 48 L 64 48 A 32 32 0 0 1 64 112 L 33 112 A 13 13 0 0 1 20 99 L 20 61 A 13 13 0 0 1 33 48 Z"
+    stroke="#D47E52"
+    strokeWidth="18"
+    strokeLinejoin="round"
+    mask="url(#lockin-icon-left)"
+  />
+  <path
+    d="M 127 48 L 96 48 A 32 32 0 0 0 96 112 L 127 112 A 13 13 0 0 0 140 99 L 140 61 A 13 13 0 0 0 127 48 Z"
+    stroke="#7C90B8"
+    strokeWidth="18"
+    strokeLinejoin="round"
+    mask="url(#lockin-icon-right)"
+  />
+</svg>

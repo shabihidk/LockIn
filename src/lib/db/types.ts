@@ -141,6 +141,9 @@ export interface Database {
           longitude: number | null;
           source: RecordSource;
           created_by: string | null;
+          image_url: string | null;
+          image_source: string | null;
+          image_fetched_at: string | null;
           created_at: string;
           updated_at: string;
         };
@@ -158,6 +161,9 @@ export interface Database {
           longitude?: number | null;
           source?: RecordSource;
           created_by?: string | null;
+          image_url?: string | null;
+          image_source?: string | null;
+          image_fetched_at?: string | null;
           created_at?: string;
           updated_at?: string;
         };
@@ -175,6 +181,9 @@ export interface Database {
           longitude?: number | null;
           source?: RecordSource;
           created_by?: string | null;
+          image_url?: string | null;
+          image_source?: string | null;
+          image_fetched_at?: string | null;
           created_at?: string;
           updated_at?: string;
         };
@@ -301,6 +310,9 @@ export interface Database {
           last_fetched_at: string | null;
           verified_fields: Json;
           pending_ai_update: Json | null;
+          image_url: string | null;
+          image_source: string | null;
+          image_fetched_at: string | null;
           created_at: string;
           updated_at: string;
         };
@@ -329,6 +341,9 @@ export interface Database {
           last_fetched_at?: string | null;
           verified_fields?: Json;
           pending_ai_update?: Json | null;
+          image_url?: string | null;
+          image_source?: string | null;
+          image_fetched_at?: string | null;
           created_at?: string;
           updated_at?: string;
         };
@@ -357,6 +372,9 @@ export interface Database {
           last_fetched_at?: string | null;
           verified_fields?: Json;
           pending_ai_update?: Json | null;
+          image_url?: string | null;
+          image_source?: string | null;
+          image_fetched_at?: string | null;
           created_at?: string;
           updated_at?: string;
         };
@@ -1109,6 +1127,15 @@ export interface Database {
           p_error_code?: string | null;
         };
         Returns: undefined;
+      };
+      set_city_cover: {
+        Args: {
+          p_city_id: string;
+          p_image_url: string | null;
+          p_image_source: string | null;
+          p_fetched_at?: string | null;
+        };
+        Returns: boolean;
       };
     };
     Enums: {

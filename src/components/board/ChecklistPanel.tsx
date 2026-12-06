@@ -77,89 +77,100 @@ export function ChecklistPanel({
   }
 
   return (
-    <div className="space-y-3">
+    <div className="space-y-3 rounded-xl border border-white/[0.06] bg-[#141417] p-3.5">
       <div className="flex items-center justify-between text-xs tabular-nums">
-        <span className="font-medium text-zinc-300">
+        <span className="font-medium text-[#F5F2EB]">
           Checklist ({progress.done}/{progress.total})
         </span>
-        <span className="text-zinc-500">{progress.percent}%</span>
+        <span className="text-[#A3A3A8]">{progress.percent}%</span>
       </div>
 
-      <div className="h-1.5 w-full overflow-hidden rounded-full bg-zinc-950">
+      <div className="h-1.5 w-full overflow-hidden rounded-full bg-[#111113]">
         <div
-          className="h-full rounded-full bg-emerald-400 transition-all"
+          className="h-full rounded-full bg-[#34D399] transition-all"
           style={{ width: `${progress.percent}%` }}
         />
       </div>
 
       {error && (
-        <p role="alert" className="text-xs text-rose-400">
+        <p role="alert" className="text-xs text-[#FECACA]">
           {error}
         </p>
       )}
 
-      <ul className="space-y-1.5">
-        {items.map((item) => (
-          <li
-            key={item.id}
-            className="flex items-center justify-between gap-2 rounded-lg border border-white/5 bg-zinc-950/60 px-2.5 py-1.5 text-xs"
-          >
-            <label className="flex flex-1 cursor-pointer items-center gap-2">
-              <input
-                type="checkbox"
-                checked={item.is_done}
-                disabled={!editable || busyId === item.id}
-                onChange={() => void handleToggle(item)}
-                className="h-3.5 w-3.5 rounded border-white/20 bg-zinc-950 accent-emerald-400"
-              />
-              <span
-                className={
-                  item.is_done ? "text-zinc-500 line-through" : "text-zinc-200"
-                }
+      {items.length === 0 ? (
+        <p className="py-1 text-xs text-[#7A7A82]">No checklist items yet.</p>
+      ) : (
+        <ul className="divide-y divide-white/[0.06] rounded-xl border border-white/[0.06] bg-[#18181B]">
+          {items.map((item) => (
+            <li
+              key={item.id}
+              className="flex min-h-[42px] items-center justify-between gap-2 px-3 py-1.5 text-xs transition hover:bg-[#232327]/70"
+            >
+              <label
+                className={`flex flex-1 items-center gap-2.5 py-1 ${
+                  editable ? "cursor-pointer" : "cursor-default"
+                }`}
               >
-                {item.label}
-              </span>
-            </label>
-            {editable && (item.item_key === "custom" || item.item_key === "lor") && (
-              <button
-                type="button"
-                disabled={busyId === item.id}
-                onClick={() => void handleDelete(item.id)}
-                aria-label={`Remove ${item.label}`}
-                className="text-zinc-500 hover:text-rose-400"
-              >
-                <Trash2 className="h-3.5 w-3.5" />
-              </button>
-            )}
-          </li>
-        ))}
-      </ul>
+                <input
+                  type="checkbox"
+                  checked={item.is_done}
+                  disabled={!editable || busyId === item.id}
+                  onChange={() => void handleToggle(item)}
+                  className="h-4 w-4 shrink-0 rounded border-white/20 bg-[#141417] accent-[#34D399]"
+                />
+                <span
+                  className={
+                    item.is_done ? "text-[#7A7A82] line-through" : "text-[#F5F2EB]"
+                  }
+                >
+                  {item.label}
+                </span>
+              </label>
+
+              {editable && (item.item_key === "custom" || item.item_key === "lor") && (
+                <button
+                  type="button"
+                  disabled={busyId === item.id}
+                  onClick={() => void handleDelete(item.id)}
+                  aria-label={`Remove ${item.label}`}
+                  className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-[#7A7A82] transition hover:bg-[#232327] hover:text-[#F87171]"
+                >
+                  <Trash2 className="h-3.5 w-3.5" />
+                </button>
+              )}
+            </li>
+          ))}
+        </ul>
+      )}
 
       {editable && (
-        <form onSubmit={handleAdd} className="flex flex-wrap gap-1.5 pt-1">
+        <form onSubmit={handleAdd} className="flex flex-wrap items-center gap-2 pt-0.5">
           <select
             value={newKey}
             onChange={(e) => setNewKey(e.target.value as "custom" | "lor")}
             aria-label="Checklist item type"
-            className="rounded-lg border border-white/10 bg-zinc-950 px-2 py-1 text-xs text-zinc-300 outline-hidden"
+            className="min-h-[40px] rounded-xl border border-white/[0.08] bg-[#18181B] px-2.5 py-1.5 text-base text-[#F5F2EB] outline-hidden focus:border-[#D47E52]/65 sm:min-h-[36px] sm:text-xs"
           >
             <option value="custom">Custom</option>
             <option value="lor">LOR</option>
           </select>
+
           <input
             type="text"
             value={newLabel}
             onChange={(e) => setNewLabel(e.target.value)}
-            placeholder="Add checklist item..."
+            placeholder="Add checklist step..."
             maxLength={120}
-            className="min-w-0 flex-1 rounded-lg border border-white/10 bg-zinc-950 px-2.5 py-1 text-xs text-zinc-100 placeholder:text-zinc-500 outline-hidden"
+            className="min-h-[40px] min-w-[140px] flex-1 rounded-xl border border-white/[0.08] bg-[#18181B] px-3 py-1.5 text-base text-[#F5F2EB] placeholder:text-[#7A7A82] outline-hidden focus:border-[#D47E52]/65 sm:min-h-[36px] sm:text-xs"
           />
+
           <button
             type="submit"
             disabled={adding || !newLabel.trim()}
-            className="inline-flex items-center gap-1 rounded-lg border border-white/10 bg-white/[0.04] px-2.5 py-1 text-xs font-medium text-zinc-200 hover:bg-white/[0.08] disabled:opacity-40"
+            className="inline-flex min-h-[40px] items-center gap-1 rounded-full bg-[#232327] px-3.5 py-1.5 text-xs font-medium text-[#F5F2EB] transition hover:bg-[#2C2C32] disabled:opacity-40 sm:min-h-[36px]"
           >
-            <Plus className="h-3 w-3" />
+            <Plus className="h-3.5 w-3.5 text-[#D47E52]" />
             Add
           </button>
         </form>

@@ -280,14 +280,14 @@ export function PendingDiffModal({
       maxWidth="max-w-3xl"
     >
       {!pending || entries.length === 0 ? (
-        <p className="text-sm text-zinc-400">
+        <p className="text-sm text-[#A3A3A8]">
           No pending conflicts remain for this record.
         </p>
       ) : (
         <div className="space-y-4">
-          <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-amber-500/25 bg-amber-500/10 px-3.5 py-2.5 text-xs text-amber-200">
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-[#F59E0B]/30 bg-[#F59E0B]/10 px-4 py-3 text-xs text-[#FDE68A]">
             <div className="flex items-center gap-2">
-              <AlertTriangle className="h-4 w-4 shrink-0 text-amber-400" />
+              <AlertTriangle className="h-4 w-4 shrink-0 text-[#F59E0B]" />
               <span>
                 {entries.length} verified field group
                 {entries.length === 1 ? "" : "s"} staged for approval
@@ -301,7 +301,7 @@ export function PendingDiffModal({
                 type="button"
                 disabled={isPending}
                 onClick={() => handleResolve("dismiss")}
-                className="inline-flex items-center gap-1 rounded-lg border border-white/15 bg-black/30 px-2.5 py-1 text-xs font-medium text-zinc-200 transition hover:bg-black/50 disabled:opacity-50"
+                className="inline-flex min-h-[34px] items-center gap-1 rounded-full border border-white/[0.1] bg-[#232327] px-3.5 py-1 text-xs font-medium text-[#F5F2EB] transition hover:bg-[#2B2B31] disabled:opacity-50"
               >
                 {isPending && activeKey === "ALL" ? (
                   <Loader2 className="h-3 w-3 animate-spin" />
@@ -314,7 +314,7 @@ export function PendingDiffModal({
                 type="button"
                 disabled={isPending}
                 onClick={() => handleResolve("accept")}
-                className="inline-flex items-center gap-1 rounded-lg bg-emerald-600 px-2.5 py-1 text-xs font-medium text-white transition hover:bg-emerald-500 disabled:opacity-50"
+                className="inline-flex min-h-[34px] items-center gap-1 rounded-full bg-[#34D399] px-3.5 py-1 text-xs font-semibold text-[#111113] transition hover:bg-[#4BE0A8] disabled:opacity-50"
               >
                 {isPending && activeKey === "ALL" ? (
                   <Loader2 className="h-3 w-3 animate-spin" />
@@ -329,7 +329,7 @@ export function PendingDiffModal({
           {error && (
             <div
               role="alert"
-              className="rounded-lg border border-rose-500/30 bg-rose-500/10 px-3 py-2 text-xs text-rose-300"
+              className="rounded-xl border border-[#F87171]/30 bg-[#F87171]/10 px-3.5 py-2.5 text-xs text-[#FECACA]"
             >
               {error}
             </div>
@@ -345,10 +345,10 @@ export function PendingDiffModal({
               return (
                 <div
                   key={groupKey}
-                  className="rounded-xl border border-white/10 bg-[#09090B] p-4"
+                  className="rounded-2xl border border-white/[0.06] bg-[#141417] p-4"
                 >
                   <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-                    <span className="text-xs font-semibold uppercase tracking-wider text-zinc-300">
+                    <span className="text-xs font-semibold text-[#F5F2EB]">
                       {label}
                     </span>
                     <div className="flex items-center gap-2">
@@ -356,7 +356,7 @@ export function PendingDiffModal({
                         type="button"
                         disabled={isPending}
                         onClick={() => handleResolve("dismiss", [groupKey])}
-                        className="inline-flex items-center gap-1 rounded-lg border border-white/10 bg-white/[0.03] px-2.5 py-1 text-xs font-medium text-zinc-300 transition hover:bg-white/[0.08] disabled:opacity-50"
+                        className="inline-flex min-h-[32px] items-center gap-1 rounded-full border border-white/[0.08] bg-[#232327] px-3 py-1 text-xs font-medium text-[#A3A3A8] transition hover:text-[#F5F2EB] disabled:opacity-50"
                       >
                         {busy ? (
                           <Loader2 className="h-3 w-3 animate-spin" />
@@ -369,7 +369,7 @@ export function PendingDiffModal({
                         type="button"
                         disabled={isPending}
                         onClick={() => handleResolve("accept", [groupKey])}
-                        className="inline-flex items-center gap-1 rounded-lg border border-emerald-500/30 bg-emerald-500/15 px-2.5 py-1 text-xs font-medium text-emerald-300 transition hover:bg-emerald-500/25 disabled:opacity-50"
+                        className="inline-flex min-h-[32px] items-center gap-1 rounded-full border border-[#34D399]/35 bg-[#34D399]/15 px-3 py-1 text-xs font-medium text-[#6EE7B7] transition hover:bg-[#34D399]/25 disabled:opacity-50"
                       >
                         {busy ? (
                           <Loader2 className="h-3 w-3 animate-spin" />
@@ -382,37 +382,37 @@ export function PendingDiffModal({
                   </div>
 
                   <div className="grid gap-3 md:grid-cols-2">
-                    <div className="rounded-lg border border-white/10 bg-[#111114] p-3">
-                      <div className="mb-1.5 text-[11px] font-medium uppercase tracking-wider text-zinc-500">
+                    <div className="rounded-xl border border-white/[0.06] bg-[#18181B] p-3">
+                      <div className="mb-1.5 text-[11px] font-medium text-[#7A7A82]">
                         Current (Verified)
                       </div>
-                      <pre className="whitespace-pre-wrap break-words font-sans text-xs text-zinc-300">
+                      <pre className="whitespace-pre-wrap break-words font-sans text-xs text-[#A3A3A8]">
                         {currentText}
                       </pre>
                     </div>
-                    <div className="rounded-lg border border-indigo-500/25 bg-indigo-500/[0.06] p-3">
-                      <div className="mb-1.5 text-[11px] font-medium uppercase tracking-wider text-indigo-300">
+                    <div className="rounded-xl border border-[#7C90B8]/30 bg-[#7C90B8]/[0.08] p-3">
+                      <div className="mb-1.5 text-[11px] font-medium text-[#C9D5EC]">
                         Proposed (AI Grounded)
                       </div>
-                      <pre className="whitespace-pre-wrap break-words font-sans text-xs text-zinc-100">
+                      <pre className="whitespace-pre-wrap break-words font-sans text-xs text-[#F5F2EB]">
                         {proposedText}
                       </pre>
                       {diff.proposed_provenance && (
-                        <div className="mt-2.5 space-y-1 border-t border-indigo-500/20 pt-2 text-[11px] text-indigo-200/80">
+                        <div className="mt-2.5 space-y-1 border-t border-[#7C90B8]/20 pt-2 text-[11px] text-[#C9D5EC]/85">
                           {Object.entries(diff.proposed_provenance).map(([col, prov]) => (
                             <div key={col} className="flex flex-wrap items-center gap-1.5">
-                              <span className="rounded border border-indigo-400/30 bg-indigo-500/15 px-1.5 py-0.5 text-[10px] font-medium">
+                              <span className="rounded-full border border-[#7C90B8]/35 bg-[#7C90B8]/18 px-2 py-0.5 text-[10px] font-medium text-[#DCE5F5]">
                                 {prov.basis === "official_rule" ? "Official Rule" : "Estimate"}
                               </span>
-                              <span className="text-zinc-400">{col}</span>
+                              <span className="text-[#A3A3A8]">{col}</span>
                               {prov.source_date && (
-                                <span className="tabular-nums text-zinc-400">
+                                <span className="tabular-nums text-[#7A7A82]">
                                   ({prov.source_date})
                                 </span>
                               )}
                             </div>
                           ))}
-                          <p className="text-[10px] text-zinc-400">
+                          <p className="text-[10px] text-[#7A7A82]">
                             Approving updates value and provenance atomically.
                           </p>
                         </div>
@@ -425,8 +425,8 @@ export function PendingDiffModal({
           </div>
 
           {pending.source_urls.length > 0 && (
-            <div className="rounded-xl border border-white/10 bg-[#09090B] p-3.5">
-              <div className="mb-2 text-[11px] font-medium uppercase tracking-wider text-zinc-500">
+            <div className="rounded-2xl border border-white/[0.06] bg-[#141417] p-3.5">
+              <div className="mb-2 text-[11px] font-medium text-[#7A7A82]">
                 Sources Used for Proposed Update
               </div>
               <ul className="space-y-1">
@@ -436,7 +436,7 @@ export function PendingDiffModal({
                       href={url}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="inline-flex items-center gap-1 break-all text-xs text-indigo-300 hover:text-indigo-200 hover:underline"
+                      className="inline-flex items-center gap-1 break-all text-xs text-[#C9D5EC] hover:text-[#DCE5F5] hover:underline"
                     >
                       <span>{url}</span>
                       <ExternalLink className="h-3 w-3 shrink-0" />

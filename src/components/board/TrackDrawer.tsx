@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Trash2 } from "lucide-react";
+import { ChevronDown, ChevronUp, Plus, Trash2 } from "lucide-react";
 import { deleteMyApplication, upsertMyApplication } from "@/actions/applications";
 import { addCustomProgram } from "@/actions/universities";
 import { Modal } from "@/components/ui/Modal";
@@ -23,7 +23,7 @@ const STATUSES: ApplicationStatus[] = [
 ];
 
 const INPUT_CLASS =
-  "w-full rounded-xl border border-white/10 bg-zinc-950 px-3 py-2 text-sm text-zinc-100 placeholder:text-zinc-500 outline-hidden focus:border-indigo-500/70";
+  "min-h-[44px] w-full rounded-xl border border-white/[0.08] bg-[#141417] px-3.5 py-2.5 text-base text-[#F5F2EB] placeholder:text-[#7A7A82] outline-hidden transition focus:border-[#D47E52]/65 focus:shadow-[0_0_0_3px_rgba(212,126,82,0.14)] sm:min-h-[40px] sm:text-sm";
 
 export function TrackDrawer({
   open,
@@ -61,6 +61,14 @@ export function TrackDrawer({
   const [targetIntake, setTargetIntake] = useState(existingTrack?.target_intake ?? "");
   const [deadline, setDeadline] = useState(existingTrack?.deadline ?? "");
   const [sharedNotes, setSharedNotes] = useState(existingTrack?.shared_notes ?? "");
+
+  const hasInitialPortalDetails = Boolean(
+    existingTrack?.program_url ||
+      existingTrack?.portal_url ||
+      existingTrack?.portal_type ||
+      existingTrack?.portal_reference_id
+  );
+  const [showPortalFields, setShowPortalFields] = useState(hasInitialPortalDetails);
 
   const [saving, setSaving] = useState(false);
   const [deleting, setDeleting] = useState(false);
@@ -129,14 +137,14 @@ export function TrackDrawer({
       open={open}
       onClose={onClose}
       variant="drawer"
-      title={`My Track — ${universityName}`}
+      title={`My Track · ${universityName}`}
       subtitle="Owner-only edits. Partner sees status, degree, deadline, and shared notes (never private notes)."
     >
-      <form onSubmit={handleSubmit} className="space-y-4">
+      <form onSubmit={handleSubmit} className="space-y-5">
         {error && (
           <div
             role="alert"
-            className="rounded-xl border border-rose-500/30 bg-rose-500/10 px-3 py-2 text-xs text-rose-300"
+            className="rounded-xl border border-[#F87171]/35 bg-[#F87171]/12 px-3.5 py-2.5 text-xs text-[#FECACA]"
           >
             {error}
           </div>
@@ -144,7 +152,9 @@ export function TrackDrawer({
 
         <div className="grid gap-4 sm:grid-cols-2">
           <div>
-            <label className="mb-1.5 block text-xs font-medium text-zinc-300">Status</label>
+            <label className="mb-1.5 block text-xs font-medium text-[#A3A3A8]">
+              Application Status
+            </label>
             <select
               value={status}
               onChange={(e) => setStatus(e.target.value as ApplicationStatus)}
@@ -157,14 +167,28 @@ export function TrackDrawer({
               ))}
             </select>
             {status === "not_applying" && (
-              <p className="mt-1 text-[11px] text-zinc-500">
+              <p className="mt-1.5 text-[11px] text-[#7A7A82]">
                 Excluded from My Applications, active counts, and deadline alerts.
               </p>
             )}
           </div>
 
           <div>
-            <label className="mb-1.5 block text-xs font-medium text-zinc-300">Target Intake</label>
+            <label className="mb-1.5 block text-xs font-medium text-[#A3A3A8]">
+              Application Deadline
+            </label>
+            <input
+              type="date"
+              value={deadline}
+              onChange={(e) => setDeadline(e.target.value)}
+              className={`${INPUT_CLASS} tabular-nums`}
+            />
+          </div>
+
+          <div>
+            <label className="mb-1.5 block text-xs font-medium text-[#A3A3A8]">
+              Target Intake
+            </label>
             <input
               type="text"
               maxLength={60}
@@ -176,7 +200,9 @@ export function TrackDrawer({
           </div>
 
           <div>
-            <label className="mb-1.5 block text-xs font-medium text-zinc-300">Selected Degree</label>
+            <label className="mb-1.5 block text-xs font-medium text-[#A3A3A8]">
+              Selected Degree
+            </label>
             <select
               value={programId}
               onChange={(e) => setProgramId(e.target.value)}
@@ -191,87 +217,110 @@ export function TrackDrawer({
               ))}
             </select>
           </div>
-
-          <div>
-            <label className="mb-1.5 block text-xs font-medium text-zinc-300">Deadline</label>
-            <input
-              type="date"
-              value={deadline}
-              onChange={(e) => setDeadline(e.target.value)}
-              className={`${INPUT_CLASS} tabular-nums`}
-            />
-          </div>
         </div>
 
-        <div className="flex gap-2 rounded-xl border border-white/10 bg-zinc-950/70 p-3">
+        {/* Quick-add custom degree */}
+        <div className="flex flex-col gap-2 rounded-2xl border border-white/[0.06] bg-[#141417] p-3 sm:flex-row sm:items-center">
           <input
             type="text"
             value={newDegreeName}
             onChange={(e) => setNewDegreeName(e.target.value)}
-            placeholder="Quick-add custom degree name..."
-            className="flex-1 rounded-lg border border-white/10 bg-zinc-950 px-3 py-1.5 text-xs text-zinc-100 placeholder:text-zinc-500 outline-hidden"
+            placeholder="Add a custom degree program..."
+            className="min-h-[42px] flex-1 rounded-xl border border-white/[0.08] bg-[#18181B] px-3 py-2 text-base text-[#F5F2EB] placeholder:text-[#7A7A82] outline-hidden focus:border-[#D47E52]/65 sm:min-h-[38px] sm:text-xs"
           />
           <button
             type="button"
             disabled={addingDegree || newDegreeName.trim().length < 2}
             onClick={handleQuickAddDegree}
-            className="rounded-lg border border-white/10 bg-white/[0.06] px-3 py-1.5 text-xs font-medium text-zinc-200 hover:bg-white/[0.1] disabled:opacity-40"
+            className="inline-flex min-h-[42px] shrink-0 items-center justify-center gap-1.5 rounded-full bg-[#232327] px-4 py-2 text-xs font-medium text-[#F5F2EB] transition hover:bg-[#2C2C32] disabled:opacity-40 sm:min-h-[38px]"
           >
-            {addingDegree ? "Adding..." : "+ Add Degree"}
+            <Plus className="h-3.5 w-3.5 text-[#D47E52]" />
+            {addingDegree ? "Adding..." : "Add Degree"}
           </button>
         </div>
 
-        <div className="grid gap-4 sm:grid-cols-2">
-          <div>
-            <label className="mb-1.5 block text-xs font-medium text-zinc-300">Program URL</label>
-            <input
-              type="url"
-              value={programUrl}
-              onChange={(e) => setProgramUrl(e.target.value)}
-              placeholder="https://..."
-              className={INPUT_CLASS}
-            />
-          </div>
-          <div>
-            <label className="mb-1.5 block text-xs font-medium text-zinc-300">Portal URL</label>
-            <input
-              type="url"
-              value={portalUrl}
-              onChange={(e) => setPortalUrl(e.target.value)}
-              placeholder="https://..."
-              className={INPUT_CLASS}
-            />
-          </div>
-          <div>
-            <label className="mb-1.5 block text-xs font-medium text-zinc-300">Portal Type</label>
-            <select
-              value={portalType}
-              onChange={(e) => setPortalType(e.target.value)}
-              className={INPUT_CLASS}
-            >
-              <option value="">Not set</option>
-              <option value="direct_portal">Direct Portal</option>
-              <option value="centralized_system">Centralized System</option>
-              <option value="email_other">Email/Other</option>
-            </select>
-          </div>
-          <div>
-            <label className="mb-1.5 block text-xs font-medium text-zinc-300">
-              Portal Reference ID (never passwords)
-            </label>
-            <input
-              type="text"
-              maxLength={120}
-              value={portalReferenceId}
-              onChange={(e) => setPortalReferenceId(e.target.value)}
-              placeholder="e.g. UNI-2027-4812"
-              className={`${INPUT_CLASS} font-mono`}
-            />
-          </div>
+        {/* Progressive disclosure for portal URLs & reference ID */}
+        <div className="rounded-2xl border border-white/[0.06] bg-[#141417]">
+          <button
+            type="button"
+            aria-expanded={showPortalFields}
+            onClick={() => setShowPortalFields((v) => !v)}
+            className="flex min-h-[44px] w-full items-center justify-between gap-2 px-4 py-3 text-left text-xs font-medium text-[#F5F2EB]"
+          >
+            <span>Portal Links &amp; Reference ID</span>
+            <span className="inline-flex items-center gap-1.5 text-[#A3A3A8]">
+              {portalUrl || portalReferenceId ? "Configured" : "Optional"}
+              {showPortalFields ? (
+                <ChevronUp className="h-4 w-4" />
+              ) : (
+                <ChevronDown className="h-4 w-4" />
+              )}
+            </span>
+          </button>
+
+          {showPortalFields && (
+            <div className="grid gap-4 border-t border-white/[0.06] p-4 sm:grid-cols-2">
+              <div>
+                <label className="mb-1.5 block text-xs font-medium text-[#A3A3A8]">
+                  Program URL
+                </label>
+                <input
+                  type="url"
+                  value={programUrl}
+                  onChange={(e) => setProgramUrl(e.target.value)}
+                  placeholder="https://..."
+                  className={INPUT_CLASS}
+                />
+              </div>
+
+              <div>
+                <label className="mb-1.5 block text-xs font-medium text-[#A3A3A8]">
+                  Application Portal URL
+                </label>
+                <input
+                  type="url"
+                  value={portalUrl}
+                  onChange={(e) => setPortalUrl(e.target.value)}
+                  placeholder="https://..."
+                  className={INPUT_CLASS}
+                />
+              </div>
+
+              <div>
+                <label className="mb-1.5 block text-xs font-medium text-[#A3A3A8]">
+                  Portal Type
+                </label>
+                <select
+                  value={portalType}
+                  onChange={(e) => setPortalType(e.target.value)}
+                  className={INPUT_CLASS}
+                >
+                  <option value="">Not set</option>
+                  <option value="direct_portal">Direct Portal</option>
+                  <option value="centralized_system">Centralized System</option>
+                  <option value="email_other">Email / Other</option>
+                </select>
+              </div>
+
+              <div>
+                <label className="mb-1.5 block text-xs font-medium text-[#A3A3A8]">
+                  Portal Reference ID (never passwords)
+                </label>
+                <input
+                  type="text"
+                  maxLength={120}
+                  value={portalReferenceId}
+                  onChange={(e) => setPortalReferenceId(e.target.value)}
+                  placeholder="e.g. UNI-2027-4812"
+                  className={`${INPUT_CLASS} font-mono tabular-nums`}
+                />
+              </div>
+            </div>
+          )}
         </div>
 
         <div>
-          <label className="mb-1.5 block text-xs font-medium text-zinc-300">
+          <label className="mb-1.5 block text-xs font-medium text-[#A3A3A8]">
             Shared Track Notes (visible to partner)
           </label>
           <textarea
@@ -284,13 +333,13 @@ export function TrackDrawer({
           />
         </div>
 
-        <div className="flex items-center justify-between gap-3 border-t border-white/10 pt-4">
+        <div className="sticky bottom-0 -mx-5 flex flex-wrap items-center justify-between gap-3 border-t border-white/[0.06] bg-[#18181B]/95 px-5 pt-4 pb-1 backdrop-blur-md sm:-mx-6 sm:px-6">
           {existingTrack ? (
             <button
               type="button"
               disabled={deleting}
               onClick={handleDelete}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-rose-500/30 bg-rose-500/10 px-3 py-2 text-xs font-medium text-rose-300 hover:bg-rose-500/20 disabled:opacity-50"
+              className="inline-flex min-h-[42px] items-center gap-1.5 rounded-full border border-[#F87171]/30 bg-[#F87171]/12 px-4 py-2 text-xs font-medium text-[#FECACA] transition hover:bg-[#F87171]/20 disabled:opacity-50"
             >
               <Trash2 className="h-3.5 w-3.5" />
               {deleting ? "Deleting..." : "Delete Track"}
@@ -299,18 +348,18 @@ export function TrackDrawer({
             <span />
           )}
 
-          <div className="flex gap-2">
+          <div className="ml-auto flex items-center gap-2">
             <button
               type="button"
               onClick={onClose}
-              className="rounded-xl border border-white/10 bg-white/[0.04] px-4 py-2 text-xs font-medium text-zinc-300 hover:bg-white/[0.08]"
+              className="min-h-[42px] rounded-full border border-white/[0.08] bg-[#232327] px-4 py-2 text-xs font-medium text-[#F5F2EB] transition hover:bg-[#2C2C32]"
             >
               Cancel
             </button>
             <button
               type="submit"
               disabled={saving}
-              className="rounded-xl bg-zinc-100 px-4 py-2 text-xs font-medium text-zinc-950 hover:bg-white disabled:opacity-50"
+              className="min-h-[42px] rounded-full bg-[#D47E52] px-5 py-2 text-xs font-semibold text-[#111113] transition hover:bg-[#E08B60] disabled:opacity-50"
             >
               {saving ? "Saving..." : "Save Track"}
             </button>

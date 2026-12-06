@@ -20,23 +20,23 @@ const STATUS_STYLE: Record<
   { badge: string; dot: string; label: string }
 > = {
   verified: {
-    badge: "border-emerald-500/25 bg-emerald-500/10 text-emerald-300",
-    dot: "bg-emerald-400",
+    badge: "border-[#34D399]/30 bg-[#34D399]/12 text-[#6EE7B7]",
+    dot: "bg-[#34D399]",
     label: "Verified Link",
   },
   needs_manual_link: {
-    badge: "border-amber-500/25 bg-amber-500/10 text-amber-300",
-    dot: "bg-amber-400",
+    badge: "border-[#F59E0B]/30 bg-[#F59E0B]/12 text-[#FDE68A]",
+    dot: "bg-[#F59E0B]",
     label: "Needs Manual Link",
   },
   unreachable: {
-    badge: "border-rose-500/25 bg-rose-500/10 text-rose-300",
-    dot: "bg-rose-400",
+    badge: "border-[#F87171]/30 bg-[#F87171]/12 text-[#FECACA]",
+    dot: "bg-[#F87171]",
     label: "Unreachable",
   },
   unchecked: {
-    badge: "border-white/10 bg-white/[0.04] text-zinc-400",
-    dot: "bg-zinc-500",
+    badge: "border-white/[0.08] bg-[#232327] text-[#A3A3A8]",
+    dot: "bg-[#7A7A82]",
     label: "Unchecked",
   },
 };
@@ -111,7 +111,7 @@ export function LinkStatusBadge({
           type="button"
           onClick={handleRecheck}
           disabled={isPending}
-          className="inline-flex items-center gap-1 rounded-full border border-white/10 bg-white/[0.03] px-2 py-0.5 text-[11px] font-medium text-zinc-300 transition hover:border-white/20 hover:bg-white/[0.07] disabled:opacity-50"
+          className="inline-flex items-center gap-1 rounded-full border border-white/[0.08] bg-[#232327] px-2.5 py-0.5 text-[11px] font-medium text-[#F5F2EB] transition hover:border-white/[0.16] hover:bg-[#2B2B31] disabled:opacity-50"
         >
           {isPending ? (
             <Loader2 className="h-3 w-3 animate-spin" />
@@ -127,7 +127,7 @@ export function LinkStatusBadge({
           href={fallbackUrl}
           target="_blank"
           rel="noopener noreferrer"
-          className="inline-flex items-center gap-1 rounded-full border border-indigo-400/30 bg-indigo-500/10 px-2.5 py-0.5 text-[11px] font-medium text-indigo-300 transition hover:bg-indigo-500/20"
+          className="inline-flex items-center gap-1 rounded-full border border-[#7C90B8]/35 bg-[#7C90B8]/14 px-2.5 py-0.5 text-[11px] font-medium text-[#C9D5EC] transition hover:bg-[#7C90B8]/22"
         >
           <Search className="h-3 w-3" />
           <span>Google Admissions Search</span>
@@ -136,7 +136,7 @@ export function LinkStatusBadge({
       )}
 
       {error && (
-        <span className="text-[11px] text-rose-400" role="alert">
+        <span className="text-[11px] text-[#FECACA]" role="alert">
           {error}
         </span>
       )}

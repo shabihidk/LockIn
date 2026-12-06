@@ -1,0 +1,219 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-06T17:48:00Z",
+  "title": "Design System: LockIn",
+  "extensions": {
+    "colorMeta": {
+      "terracotta": {
+        "role": "primary",
+        "displayName": "Kiln Terracotta",
+        "canonical": "#D47E52",
+        "tonalRamp": ["#2A170E", "#4A2718", "#6F3B24", "#985334", "#BD6B45", "#D47E52", "#E49E79", "#F3CBB5"]
+      },
+      "terracotta-hover": {
+        "role": "primary",
+        "displayName": "Warm Terracotta Glow",
+        "canonical": "#E08B60",
+        "tonalRamp": ["#2E1910", "#522C1C", "#7A422A", "#A45B3B", "#C9754E", "#E08B60", "#ECB090", "#F7D7C5"]
+      },
+      "slate-blue": {
+        "role": "secondary",
+        "displayName": "Harbor Slate Blue",
+        "canonical": "#7C90B8",
+        "tonalRamp": ["#161B26", "#252E40", "#38455F", "#4D5F82", "#64789E", "#7C90B8", "#A5B4D1", "#CFD8EA"]
+      },
+      "emerald": {
+        "role": "tertiary",
+        "displayName": "Verified Emerald",
+        "canonical": "#34D399",
+        "tonalRamp": ["#09241B", "#104030", "#18634A", "#218866", "#2BAE82", "#34D399", "#6EE7B7", "#A7F3D0"]
+      },
+      "amber": {
+        "role": "tertiary",
+        "displayName": "Deadline Amber",
+        "canonical": "#F59E0B",
+        "tonalRamp": ["#2B1B04", "#4F3106", "#784B08", "#A36609", "#CC810A", "#F59E0B", "#FBBF24", "#FDE68A"]
+      },
+      "coral": {
+        "role": "tertiary",
+        "displayName": "Urgent Coral",
+        "canonical": "#F87171",
+        "tonalRamp": ["#2D1212", "#521F1F", "#7C2E2E", "#A83F3F", "#D35656", "#F87171", "#FCA5A5", "#FECACA"]
+      },
+      "canvas": {
+        "role": "neutral",
+        "displayName": "Velvet Charcoal",
+        "canonical": "#111113",
+        "tonalRamp": ["#0B0B0D", "#111113", "#141417", "#18181B", "#232327", "#34343A", "#52525B", "#7A7A82"]
+      },
+      "surface": {
+        "role": "neutral",
+        "displayName": "Elevated Vinyl",
+        "canonical": "#18181B",
+        "tonalRamp": ["#111113", "#141417", "#18181B", "#1E1E22", "#232327", "#2E2E34", "#45454E", "#686873"]
+      },
+      "text-primary": {
+        "role": "neutral",
+        "displayName": "Warm Parchment",
+        "canonical": "#F5F2EB",
+        "tonalRamp": ["#2B2A27", "#4A4843", "#6E6B64", "#949087", "#B8B3A9", "#D8D3C8", "#EAE5DA", "#F5F2EB"]
+      }
+    },
+    "typographyMeta": {
+      "display": {
+        "displayName": "Display Serif",
+        "purpose": "Top-level workspace page titles and LockIn brand wordmark only."
+      },
+      "headline": {
+        "displayName": "Playlist Headline Serif",
+        "purpose": "City Plan playlist hero headers and institutional hero titles."
+      },
+      "title": {
+        "displayName": "Track & Card Title",
+        "purpose": "University names in tracklist rows, shelf cards, and sheet headers."
+      },
+      "body": {
+        "displayName": "Workspace Body",
+        "purpose": "Notes, descriptions, and form inputs."
+      },
+      "label": {
+        "displayName": "UI Control & Pill Label",
+        "purpose": "Buttons, status badges, filter chips, and tabular metadata."
+      },
+      "mono": {
+        "displayName": "Reference Monospace",
+        "purpose": "External portal reference IDs and technical identifiers."
+      }
+    },
+    "shadows": [
+      {
+        "name": "cover-art-lift",
+        "value": "0 12px 32px rgba(0, 0, 0, 0.45)",
+        "purpose": "Anchors square CoverArt tiles inside City Plan playlist headers."
+      },
+      {
+        "name": "sheet-float",
+        "value": "0 -16px 48px rgba(0, 0, 0, 0.65)",
+        "purpose": "Separates mobile slide-up bottom sheets and desktop drawers from the dimmed backdrop."
+      }
+    ],
+    "motion": [
+      {
+        "name": "ease-out-quart",
+        "value": "cubic-bezier(0.16, 1, 0.3, 1)",
+        "purpose": "Sheet entrances, splash reveal, and expandable track drawers."
+      },
+      {
+        "name": "duration-fast",
+        "value": "160ms",
+        "purpose": "Hover, focus, and pill filter state transitions."
+      }
+    ],
+    "breakpoints": [
+      { "name": "sm", "value": "640px" },
+      { "name": "md", "value": "768px" },
+      { "name": "lg", "value": "1024px" }
+    ]
+  },
+  "components": [
+    {
+      "name": "Primary Pill Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "High-contrast Kiln Terracotta pill CTA with Velvet Charcoal ink.",
+      "html": "<button class=\"ds-btn-primary\">+ Shortlist University</button>",
+      "css": ".ds-btn-primary { background: #D47E52; color: #111113; font-family: 'Plus Jakarta Sans', system-ui, sans-serif; font-size: 12px; font-weight: 600; padding: 10px 18px; border-radius: 9999px; border: none; cursor: pointer; transition: background 160ms ease, transform 160ms ease; } .ds-btn-primary:hover { background: #E08B60; } .ds-btn-primary:focus-visible { outline: 2px solid #D47E52; outline-offset: 2px; }"
+    },
+    {
+      "name": "Secondary Pill Button",
+      "kind": "button",
+      "refersTo": "button-secondary",
+      "description": "Elevated slate pill button for secondary workspace actions.",
+      "html": "<button class=\"ds-btn-secondary\">Edit Track</button>",
+      "css": ".ds-btn-secondary { background: #232327; color: #F5F2EB; font-family: 'Plus Jakarta Sans', system-ui, sans-serif; font-size: 12px; font-weight: 500; padding: 9px 16px; border-radius: 9999px; border: 1px solid rgba(255,255,255,0.08); cursor: pointer; transition: background 160ms ease, border-color 160ms ease; } .ds-btn-secondary:hover { background: #2C2C32; border-color: rgba(255,255,255,0.14); } .ds-btn-secondary:focus-visible { outline: 2px solid #D47E52; outline-offset: 2px; }"
+    },
+    {
+      "name": "Partner Status Chip",
+      "kind": "chip",
+      "refersTo": "chip-filter",
+      "description": "Side-by-side partner status pill pairing identity dot with current track state.",
+      "html": "<span class=\"ds-chip-partner\"><span class=\"ds-dot\"></span>Shabih · In Progress</span>",
+      "css": ".ds-chip-partner { display: inline-flex; align-items: center; gap: 6px; background: rgba(212,126,82,0.12); color: #F5F2EB; border: 1px solid rgba(212,126,82,0.28); border-radius: 9999px; padding: 4px 10px; font-family: 'Plus Jakarta Sans', system-ui, sans-serif; font-size: 11px; font-weight: 500; } .ds-dot { width: 6px; height: 6px; border-radius: 9999px; background: #D47E52; }"
+    },
+    {
+      "name": "Workspace Input",
+      "kind": "input",
+      "refersTo": "input-field",
+      "description": "Recessed obsidian input well with terracotta focus halo.",
+      "html": "<input class=\"ds-input\" placeholder=\"Winter 2027\" />",
+      "css": ".ds-input { background: #141417; color: #F5F2EB; border: 1px solid rgba(255,255,255,0.08); border-radius: 12px; padding: 10px 14px; font-family: 'Plus Jakarta Sans', system-ui, sans-serif; font-size: 14px; caret-color: #D47E52; transition: border-color 160ms ease, box-shadow 160ms ease; } .ds-input::placeholder { color: #7A7A82; } .ds-input:focus { outline: none; border-color: rgba(212,126,82,0.65); box-shadow: 0 0 0 3px rgba(212,126,82,0.14); }"
+    },
+    {
+      "name": "Sidebar Nav Pill",
+      "kind": "nav",
+      "description": "Spotify-inspired navigation item without one-sided accent bars.",
+      "html": "<a class=\"ds-nav-item\" href=\"#\"><svg width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"#D47E52\" stroke-width=\"2\"><path d=\"M9 11l3 3L22 4\"/><path d=\"M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11\"/></svg>My Applications</a>",
+      "css": ".ds-nav-item { display: flex; align-items: center; gap: 10px; background: #232327; color: #F5F2EB; text-decoration: none; padding: 10px 14px; border-radius: 12px; font-family: 'Plus Jakarta Sans', system-ui, sans-serif; font-size: 13px; font-weight: 600; transition: background 160ms ease; } .ds-nav-item:hover { background: #2A2A30; }"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Velvet Liner Notes",
+    "overview": "LockIn is a high-craft, Operate-mode collaborative workspace built exclusively for Shabih and Shifa to research universities, coordinate city relocations, and manage independent degree applications across desktop and phone. Instead of cold SaaS admin dashboards (zinc-950 boxes, indigo-500 buttons, four-card KPI strips), LockIn borrows the tactile rhythm of a Spotify playlist paired with Netflix's scannable horizontal shelves: velvet-charcoal surfaces, real campus and city cover photography, warm parchment typography, and crisp tracklist rows where two partners' independent paths sit side by side.\n\nEvery visual choice earns its keep in daily task execution. Photography provides instant geographic and institutional recognition without slowing search; progressive disclosure keeps mobile screens calm at 375px–430px while preserving 100% inline checklist, currency, and provenance granularity one tap away. Generic SaaS stat-card grids, uppercase eyebrow kickers above headings, and one-sided accent border stripes are explicitly rejected.",
+    "keyCharacteristics": [
+      "Velvet-charcoal tonal layering (#111113 canvas, #141417 sunken rail/inputs, #18181B cards, #232327 interactive hover) separated by whisper-quiet rgba(255, 255, 255, 0.06) hairlines.",
+      "Dual-partner identity color coding drawn directly from the interlocking LockIn mark: Warm Terracotta (#D47E52) for primary actions and Partner Slot 1, paired with Cool Slate Blue (#7C90B8) for companion accents and Partner Slot 2.",
+      "Editorial serif (Newsreader) reserved strictly for the brand wordmark, page heroes, and City Plan playlist titles, paired with geometric UI sans (Plus Jakarta Sans) and strict tabular-nums alignment on all dates, counts, GPAs, and FX figures.",
+      "Spotify-inspired City Plan playlist headers + university tracklists alongside Netflix-style snap-x horizontal media shelves.",
+      "First-class phone ergonomics: sticky 5-tab bottom bar (>=44px tap targets), horizontal swipe filter pills, and slide-up mobile bottom sheets instead of cramped modals."
+    ],
+    "rules": [
+      {
+        "name": "The Dark-Ink-On-Terracotta Rule",
+        "body": "Solid Kiln Terracotta (#D47E52) buttons and active filter pills always set labels in Velvet Charcoal (#111113, 6.21:1 contrast) rather than white (3.04:1), delivering crisp legibility and tactile warmth.",
+        "section": "colors"
+      },
+      {
+        "name": "The Partner-Pair Rule",
+        "body": "Whenever both partners' tracks or assessments appear together, Slot 1 carries a Terracotta (#D47E52) tint and Slot 2 carries a Slate Blue (#7C90B8) tint so ownership reads at a glance without repeating verbose headers.",
+        "section": "colors"
+      },
+      {
+        "name": "The Semantic Restraint Rule",
+        "body": "Emerald, Amber, and Coral appear only when encoding real state (verification, offer, deadline urgency, or error)—never as decorative card themes.",
+        "section": "colors"
+      },
+      {
+        "name": "The Serif Boundary Rule",
+        "body": "Newsreader is restricted to the LockIn wordmark, page <h1> titles, City Plan playlist <h2> titles, and <CoverArt> monograms; never set buttons, badges, inputs, or table cells in serif.",
+        "section": "typography"
+      },
+      {
+        "name": "The Tabular Discipline Rule",
+        "body": "Every deadline countdown, date, checklist fraction, GPA, quota counter, and <FxAmount> currency figure must apply font-variant-numeric: tabular-nums so stacked tracklist columns align cleanly.",
+        "section": "typography"
+      },
+      {
+        "name": "The No-Eyebrow Rule",
+        "body": "Never stack tracked-out uppercase kicker or eyebrow labels above a heading; let the heading and inline status pills carry hierarchy directly.",
+        "section": "typography"
+      },
+      {
+        "name": "The Single-Elevation-Cue Rule",
+        "body": "Declare elevation once: resting cards use tonal fill + hairline border with zero outer drop shadow; floating overlays use backdrop scrim + offset blur shadow.",
+        "section": "elevation"
+      }
+    ],
+    "dos": [
+      "Do render unknown or missing database values verbatim via <EmptyNull> (\"Not found — add manually\"), never $0 or invented placeholders.",
+      "Do exclude Not Applying tracks from active application counts, progress bars, deadline alerts, and /my-applications.",
+      "Do keep <LockInLogo variant=\"horizontal\" /> top-center on mobile and top-right on desktop, using transparent SVG rendering without rectangular boxes.",
+      "Do enforce >=44px tap targets and 16px mobile input text across sheets, filter pills, and bottom navigation."
+    ],
+    "donts": [
+      "Don't revert to zinc-950 (#09090B), indigo-500 buttons, or 3–4 box SaaS KPI stat grids at the top of operational views.",
+      "Don't place uppercase eyebrow/kicker labels above headings or add one-sided colored border stripes (border-l-*) to cards or nav items.",
+      "Don't use Newsreader serif inside buttons, status pills, form inputs, or numeric data columns.",
+      "Don't block page rendering or /discover search on external cover-image fetches; always rely on <CoverArt>'s instant deterministic monogram fallback."
+    ]
+  }
+}

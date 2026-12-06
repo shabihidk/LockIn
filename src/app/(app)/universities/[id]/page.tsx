@@ -35,6 +35,7 @@ export default async function UniversityDetailPage({
     { data: visaAssessments },
     { data: fxRows },
     { data: allCountries },
+    { data: allowedUsers },
   ] = await Promise.all([
     auth.supabase
       .from("countries")
@@ -44,7 +45,7 @@ export default async function UniversityDetailPage({
     university.city_id
       ? auth.supabase
           .from("cities")
-          .select("name")
+          .select("name, image_url, image_fetched_at")
           .eq("id", university.city_id)
           .maybeSingle()
       : Promise.resolve({ data: null }),
@@ -84,18 +85,27 @@ export default async function UniversityDetailPage({
       .eq("country_id", university.country_id),
     auth.supabase.from("fx_rates").select("currency, rate_per_usd, as_of, source"),
     auth.supabase.from("countries").select("id, name"),
+    auth.supabase.from("allowed_users").select("user_id, slot"),
   ]);
 
   const fxRates = buildFxRateMap(fxRows ?? []);
   const countryNamesById = Object.fromEntries(
     (allCountries ?? []).map((c) => [c.id, c.name])
   );
+  const slotByUserId: Record<string, 1 | 2> = {};
+  for (const row of allowedUsers ?? []) {
+    if (row.slot === 1 || row.slot === 2) {
+      slotByUserId[row.user_id] = row.slot;
+    }
+  }
 
   return (
     <UniversityDetailClient
       university={university}
       countryName={country?.name ?? null}
       cityName={city?.name ?? null}
+      cityImageUrl={city?.image_url ?? null}
+      cityImageFetchedAt={city?.image_fetched_at ?? null}
       programs={programs ?? []}
       shortlistItemId={shortlist?.id ?? null}
       profiles={profiles ?? []}
@@ -106,6 +116,7 @@ export default async function UniversityDetailPage({
       fxRates={fxRates}
       countryNamesById={countryNamesById}
       currentUserId={auth.user.id}
+      slotByUserId={slotByUserId}
     />
   );
 }

@@ -17,6 +17,7 @@ export default async function ComparePage() {
     { data: profiles },
     { data: applications },
     { data: fxRows },
+    { data: allowedUsers },
   ] = await Promise.all([
     auth.supabase
       .from("city_plans")
@@ -36,12 +37,19 @@ export default async function ComparePage() {
     auth.supabase
       .from("fx_rates")
       .select("currency, rate_per_usd, as_of, source"),
+    auth.supabase.from("allowed_users").select("user_id, slot"),
   ]);
 
   const profileRows = profiles ?? [];
   const callerProfile = profileRows.find((p) => p.user_id === auth.user.id);
   const referenceCurrency = callerProfile?.reference_currency ?? "USD";
   const fxRates = buildFxRateMap(fxRows ?? []);
+  const slotByUserId: Record<string, 1 | 2> = {};
+  for (const row of allowedUsers ?? []) {
+    if (row.slot === 1 || row.slot === 2) {
+      slotByUserId[row.user_id] = row.slot;
+    }
+  }
 
   if (!plans || plans.length === 0 || !shortlistItems || shortlistItems.length === 0) {
     return (
@@ -51,6 +59,7 @@ export default async function ComparePage() {
         currentUserId={auth.user.id}
         referenceCurrency={referenceCurrency}
         fxRates={fxRates}
+        slotByUserId={slotByUserId}
       />
     );
   }
@@ -70,7 +79,7 @@ export default async function ComparePage() {
     { data: visaAssessments },
   ] = await Promise.all([
     auth.supabase.from("countries").select("id, name").in("id", countryIds),
-    auth.supabase.from("cities").select("id, name").in("id", cityIds),
+    auth.supabase.from("cities").select("id, name, image_url").in("id", cityIds),
     auth.supabase.from("universities").select("*").in("id", uniIds),
     auth.supabase.from("university_programs").select("id, name").in("university_id", uniIds),
     auth.supabase
@@ -93,7 +102,9 @@ export default async function ComparePage() {
 
   const planById = new Map(plans.map((p) => [p.id, p]));
   const countryById = new Map((countries ?? []).map((c) => [c.id, c.name]));
-  const cityById = new Map((cities ?? []).map((c) => [c.id, c.name]));
+  const cityById = new Map(
+    (cities ?? []).map((c) => [c.id, { name: c.name, image_url: c.image_url }])
+  );
   const uniById = new Map((universities ?? []).map((u) => [u.id, u]));
   const programNamesById = Object.fromEntries(
     (programs ?? []).map((p) => [p.id, p.name])
@@ -145,12 +156,15 @@ export default async function ComparePage() {
     const uni = uniById.get(sl.university_id);
     if (!plan || !uni) continue;
 
+    const cityInfo = cityById.get(plan.city_id);
+
     entries.push({
       shortlistItem: sl,
       cityPlan: plan,
       university: uni,
       countryName: countryById.get(plan.country_id) ?? plan.country_id,
-      cityName: cityById.get(plan.city_id) ?? "Unknown City",
+      cityName: cityInfo?.name ?? "Unknown City",
+      cityImageUrl: cityInfo?.image_url ?? null,
       tracksByUserId: tracksByShortlist.get(sl.id) ?? {},
       programNamesById,
       assessmentsByUserId: assessmentsByUni.get(uni.id) ?? {},
@@ -167,6 +181,7 @@ export default async function ComparePage() {
       currentUserId={auth.user.id}
       referenceCurrency={referenceCurrency}
       fxRates={fxRates}
+      slotByUserId={slotByUserId}
     />
   );
 }

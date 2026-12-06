@@ -8,7 +8,7 @@ import type { Database } from "@/lib/db/types";
 type CityRow = Database["public"]["Tables"]["cities"]["Row"];
 
 const INPUT_CLASS =
-  "w-full rounded-xl border border-white/10 bg-zinc-950 px-3 py-2 text-sm text-zinc-100 placeholder:text-zinc-500 outline-hidden focus:border-indigo-500/70";
+  "min-h-[44px] w-full rounded-xl border border-white/[0.08] bg-[#141417] px-3.5 py-2.5 text-base text-[#F5F2EB] placeholder:text-[#7A7A82] outline-hidden transition focus:border-[#D47E52]/65 focus:shadow-[0_0_0_3px_rgba(212,126,82,0.14)] sm:text-sm";
 
 export function ManualAddModal({
   open,
@@ -79,14 +79,14 @@ export function ManualAddModal({
         {error && (
           <div
             role="alert"
-            className="rounded-xl border border-rose-500/30 bg-rose-500/10 px-3 py-2 text-xs text-rose-300"
+            className="rounded-xl border border-[#F87171]/30 bg-[#F87171]/10 px-3.5 py-2.5 text-xs text-[#FECACA]"
           >
             {error}
           </div>
         )}
 
         <div>
-          <label className="mb-1.5 block text-xs font-medium text-zinc-300">
+          <label className="mb-1.5 block text-xs font-medium text-[#A3A3A8]">
             University Name *
           </label>
           <input
@@ -102,7 +102,7 @@ export function ManualAddModal({
         </div>
 
         <div>
-          <label className="mb-1.5 block text-xs font-medium text-zinc-300">Country *</label>
+          <label className="mb-1.5 block text-xs font-medium text-[#A3A3A8]">Country *</label>
           <select
             required
             value={countryId}
@@ -123,7 +123,7 @@ export function ManualAddModal({
 
         {cities.length > 0 && (
           <div>
-            <label className="mb-1.5 block text-xs font-medium text-zinc-300">Existing City</label>
+            <label className="mb-1.5 block text-xs font-medium text-[#A3A3A8]">Existing City</label>
             <select
               value={cityId}
               onChange={(e) => {
@@ -143,7 +143,7 @@ export function ManualAddModal({
         )}
 
         <div>
-          <label className="mb-1.5 block text-xs font-medium text-zinc-300">
+          <label className="mb-1.5 block text-xs font-medium text-[#A3A3A8]">
             New City Name {!cityId ? "*" : "(optional override)"}
           </label>
           <input
@@ -156,7 +156,7 @@ export function ManualAddModal({
         </div>
 
         <div>
-          <label className="mb-1.5 block text-xs font-medium text-zinc-300">
+          <label className="mb-1.5 block text-xs font-medium text-[#A3A3A8]">
             Official Website URL
           </label>
           <input
@@ -172,14 +172,14 @@ export function ManualAddModal({
           <button
             type="button"
             onClick={onClose}
-            className="rounded-xl border border-white/10 bg-white/[0.04] px-4 py-2 text-xs font-medium text-zinc-300 hover:bg-white/[0.08]"
+            className="min-h-[42px] rounded-full border border-white/[0.08] bg-[#232327] px-5 py-2 text-xs font-medium text-[#F5F2EB] transition hover:bg-[#2B2B31]"
           >
             Cancel
           </button>
           <button
             type="submit"
             disabled={submitting || !countryId || (!cityId && !newCityName.trim())}
-            className="rounded-xl bg-zinc-100 px-4 py-2 text-xs font-medium text-zinc-950 hover:bg-white disabled:opacity-40"
+            className="min-h-[42px] rounded-full bg-[#D47E52] px-5 py-2 text-xs font-semibold text-[#111113] transition hover:bg-[#E08B60] disabled:opacity-40"
           >
             {submitting ? "Creating..." : "Create University"}
           </button>

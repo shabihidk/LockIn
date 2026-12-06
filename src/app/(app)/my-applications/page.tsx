@@ -42,6 +42,7 @@ export default async function MyApplicationsPage() {
     { data: checklists },
     { data: privateNotes },
     { data: programs },
+    { data: universities },
     { data: countries },
     { data: cities },
   ] = await Promise.all([
@@ -60,19 +61,30 @@ export default async function MyApplicationsPage() {
       .select("*")
       .in("university_id", uniIds)
       .order("name", { ascending: true }),
+    auth.supabase
+      .from("universities")
+      .select("id, image_url")
+      .in("id", uniIds),
     auth.supabase.from("countries").select("id, name").in("id", countryIds),
-    auth.supabase.from("cities").select("id, name").in("id", cityIds),
+    auth.supabase.from("cities").select("id, name, image_url").in("id", cityIds),
   ]);
 
+  const uniImageById = new Map((universities ?? []).map((u) => [u.id, u.image_url]));
   const countryById = new Map((countries ?? []).map((c) => [c.id, c.name]));
-  const cityById = new Map((cities ?? []).map((c) => [c.id, c.name]));
-  const programsByUni = new Map<string, Database["public"]["Tables"]["university_programs"]["Row"][]>();
+  const cityById = new Map((cities ?? []).map((c) => [c.id, c]));
+  const programsByUni = new Map<
+    string,
+    Database["public"]["Tables"]["university_programs"]["Row"][]
+  >();
   for (const p of programs ?? []) {
     const list = programsByUni.get(p.university_id) ?? [];
     list.push(p);
     programsByUni.set(p.university_id, list);
   }
-  const checklistsByApp = new Map<string, Database["public"]["Tables"]["application_checklists"]["Row"][]>();
+  const checklistsByApp = new Map<
+    string,
+    Database["public"]["Tables"]["application_checklists"]["Row"][]
+  >();
   for (const item of checklists ?? []) {
     const list = checklistsByApp.get(item.application_id) ?? [];
     list.push(item);
@@ -83,10 +95,13 @@ export default async function MyApplicationsPage() {
   const enriched: EnrichedActiveApplication[] = activeTracks.map((track) => {
     const uniPrograms = programsByUni.get(track.university_id) ?? [];
     const selectedProgram = uniPrograms.find((p) => p.id === track.program_id);
+    const cityRow = cityById.get(track.city_id);
     return {
       track,
+      universityImageUrl: uniImageById.get(track.university_id) ?? null,
+      cityImageUrl: cityRow?.image_url ?? null,
       countryName: countryById.get(track.country_id) ?? null,
-      cityName: cityById.get(track.city_id) ?? null,
+      cityName: cityRow?.name ?? null,
       selectedProgramName: selectedProgram?.name ?? null,
       programs: uniPrograms,
       checklists: checklistsByApp.get(track.id) ?? [],

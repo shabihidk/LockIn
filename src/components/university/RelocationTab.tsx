@@ -55,7 +55,7 @@ interface RefreshBannerState {
 }
 
 const INPUT_CLASS =
-  "w-full rounded-xl border border-white/10 bg-zinc-950 px-3 py-2 text-xs text-zinc-100 placeholder:text-zinc-500 outline-hidden focus:border-indigo-500/70";
+  "min-h-[40px] w-full rounded-xl border border-white/[0.08] bg-[#141417] px-3 py-2 text-base text-[#F5F2EB] placeholder:text-[#7A7A82] outline-hidden transition focus:border-[#D47E52]/65 focus:shadow-[0_0_0_3px_rgba(212,126,82,0.14)] sm:text-xs";
 
 function formatRetryWindow(seconds?: number): string {
   if (!seconds || seconds <= 0) return "shortly";
@@ -111,8 +111,8 @@ function ProvenancePill({ prov }: { prov: ProvenanceInfo | null }) {
       }
       className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[10px] font-medium ${
         prov.basis === "official_rule"
-          ? "border-sky-500/30 bg-sky-500/10 text-sky-300"
-          : "border-zinc-500/30 bg-zinc-500/10 text-zinc-300"
+          ? "border-[#7C90B8]/35 bg-[#7C90B8]/14 text-[#C9D5EC]"
+          : "border-white/[0.08] bg-[#232327] text-[#A3A3A8]"
       }`}
     >
       <span>{prov.basis === "official_rule" ? "Official Rule" : "Estimate"}</span>
@@ -126,8 +126,8 @@ function ProvenancePill({ prov }: { prov: ProvenanceInfo | null }) {
 function SourceLinksRow({ urls }: { urls: string[] }) {
   if (!urls || urls.length === 0) return null;
   return (
-    <div className="mt-4 border-t border-white/10 pt-3">
-      <p className="mb-1.5 text-[11px] font-medium uppercase tracking-wider text-zinc-500">
+    <div className="mt-4 border-t border-white/[0.06] pt-3">
+      <p className="mb-1.5 text-[11px] font-medium text-[#7A7A82]">
         Grounded Sources
       </p>
       <div className="flex flex-wrap gap-1.5">
@@ -137,7 +137,7 @@ function SourceLinksRow({ urls }: { urls: string[] }) {
             href={url}
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex items-center gap-1 rounded-md border border-white/10 bg-white/[0.03] px-2.5 py-1 text-[11px] text-indigo-300 hover:border-indigo-400/40 hover:underline"
+            className="inline-flex items-center gap-1 rounded-full border border-white/[0.08] bg-[#232327] px-2.5 py-0.5 text-[11px] text-[#C9D5EC] transition hover:border-[#7C90B8]/40 hover:text-[#DCE5F5]"
           >
             <span>Source {idx + 1}</span>
             <ExternalLink className="h-2.5 w-2.5" />
@@ -161,6 +161,7 @@ export function RelocationTab({
   fxRates,
   countryNamesById = {},
   compact = false,
+  slotByUserId = {},
 }: {
   countryId: string;
   countryName: string;
@@ -174,6 +175,7 @@ export function RelocationTab({
   fxRates: FxRateMap;
   countryNamesById?: Record<string, string>;
   compact?: boolean;
+  slotByUserId?: Record<string, 1 | 2>;
 }) {
   const router = useRouter();
   const callerProfile = profiles.find((p) => p.user_id === currentUserId);
@@ -527,15 +529,15 @@ export function RelocationTab({
   return (
     <div className={compact ? "space-y-4" : "space-y-6"}>
       {/* Control Bar */}
-      <div className="flex flex-col justify-between gap-3 rounded-2xl border border-white/10 bg-[#111114] p-4 sm:flex-row sm:items-center">
+      <div className="flex flex-col justify-between gap-3 rounded-2xl border border-white/[0.06] bg-[#18181B] p-4 sm:flex-row sm:items-center sm:p-5">
         <div>
-          <h2 className="text-sm font-semibold text-zinc-100">
+          <h2 className="text-sm font-semibold text-[#F5F2EB]">
             Relocation &amp; Visa Hub — {cityName ? `${cityName}, ` : ""}
             {countryName}
           </h2>
-          <p className="mt-0.5 text-xs text-zinc-400">
+          <p className="mt-0.5 text-xs text-[#A3A3A8]">
             Shared country &amp; city cache across all universities in this location. Costs convert to{" "}
-            <strong className="text-zinc-200">{referenceCurrency}</strong>.
+            <strong className="text-[#F5F2EB]">{referenceCurrency}</strong>.
           </p>
         </div>
 
@@ -555,10 +557,10 @@ export function RelocationTab({
                 type="button"
                 disabled={refreshScope !== null || btn.disabled}
                 onClick={() => void handleRefresh(btn.scope, false)}
-                className={`inline-flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-medium transition disabled:cursor-not-allowed disabled:opacity-50 ${
+                className={`inline-flex min-h-[38px] items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs transition disabled:cursor-not-allowed disabled:opacity-50 ${
                   btn.scope === "all"
-                    ? "bg-indigo-500 text-white hover:bg-indigo-400"
-                    : "border border-white/10 bg-white/[0.04] text-zinc-200 hover:bg-white/[0.08]"
+                    ? "bg-[#D47E52] font-semibold text-[#111113] hover:bg-[#E08B60]"
+                    : "border border-white/[0.08] bg-[#232327] font-medium text-[#F5F2EB] hover:border-white/[0.16] hover:bg-[#2B2B31]"
                 }`}
               >
                 {busy ? (
@@ -578,17 +580,17 @@ export function RelocationTab({
       {banner && (
         <div
           role={banner.tone === "error" ? "alert" : "status"}
-          className={`flex flex-col justify-between gap-3 rounded-2xl border px-4 py-3 text-xs sm:flex-row sm:items-center ${
+          className={`flex flex-col justify-between gap-3 rounded-2xl border px-4 py-3.5 text-xs sm:flex-row sm:items-center ${
             banner.tone === "success"
-              ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-200"
+              ? "border-[#34D399]/30 bg-[#34D399]/10 text-[#6EE7B7]"
               : banner.tone === "warning"
-                ? "border-amber-500/30 bg-amber-500/10 text-amber-200"
-                : "border-rose-500/30 bg-rose-500/10 text-rose-200"
+                ? "border-[#F59E0B]/30 bg-[#F59E0B]/10 text-[#FDE68A]"
+                : "border-[#F87171]/30 bg-[#F87171]/10 text-[#FECACA]"
           }`}
         >
           <div className="flex items-start gap-2.5">
             {banner.tone === "success" ? (
-              <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-400" />
+              <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-[#34D399]" />
             ) : (
               <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
             )}
@@ -602,7 +604,7 @@ export function RelocationTab({
               type="button"
               disabled={refreshScope !== null}
               onClick={() => void handleRefresh(banner.canForceScope!, true)}
-              className="inline-flex shrink-0 items-center gap-1.5 self-start rounded-lg border border-amber-400/40 bg-amber-500/20 px-3 py-1.5 text-xs font-medium text-amber-100 hover:bg-amber-500/30 sm:self-auto"
+              className="inline-flex min-h-[36px] shrink-0 items-center gap-1.5 self-start rounded-full border border-[#F59E0B]/40 bg-[#F59E0B]/20 px-3.5 py-1.5 text-xs font-medium text-[#FDE68A] transition hover:bg-[#F59E0B]/30 sm:self-auto"
             >
               <RefreshCw className="h-3.5 w-3.5" />
               Force Refresh Anyway
@@ -614,18 +616,18 @@ export function RelocationTab({
       {editError && (
         <div
           role="alert"
-          className="rounded-xl border border-rose-500/30 bg-rose-500/10 px-4 py-3 text-xs text-rose-300"
+          className="rounded-2xl border border-[#F87171]/30 bg-[#F87171]/10 px-4 py-3 text-xs text-[#FECACA]"
         >
           {editError}
         </div>
       )}
 
       {/* 1. SHARED COUNTRY GUIDE */}
-      <section className="rounded-2xl border border-white/10 bg-[#111114] p-5 sm:p-6">
-        <div className="mb-4 flex flex-wrap items-center justify-between gap-2 border-b border-white/10 pb-3">
+      <section className="rounded-2xl border border-white/[0.06] bg-[#18181B] p-5 sm:p-6">
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-2 border-b border-white/[0.06] pb-3.5">
           <div className="flex flex-wrap items-center gap-2">
-            <Globe2 className="h-4 w-4 text-indigo-400" />
-            <h3 className="text-sm font-semibold text-zinc-100">
+            <Globe2 className="h-4 w-4 text-[#D47E52]" />
+            <h3 className="text-sm font-semibold text-[#F5F2EB]">
               Country Guide — {countryName}
             </h3>
             {countryStale.stale && (
@@ -646,7 +648,7 @@ export function RelocationTab({
                     pending: countryGuide?.pending_ai_update ?? null,
                   })
                 }
-                className="inline-flex items-center gap-1 rounded-lg border border-amber-500/35 bg-amber-500/15 px-2.5 py-1 text-xs font-medium text-amber-200 hover:bg-amber-500/25"
+                className="inline-flex min-h-[34px] items-center gap-1 rounded-full border border-[#F59E0B]/35 bg-[#F59E0B]/15 px-3 py-1 text-xs font-medium text-[#FDE68A] transition hover:bg-[#F59E0B]/25"
               >
                 <AlertTriangle className="h-3.5 w-3.5" />
                 Review {Object.keys(countryPending.fields).length} Conflict(s)
@@ -655,7 +657,7 @@ export function RelocationTab({
             <button
               type="button"
               onClick={() => setEditingCountry((v) => !v)}
-              className="inline-flex items-center gap-1 rounded-xl border border-white/10 bg-white/[0.04] px-3 py-1.5 text-xs font-medium text-zinc-200 hover:bg-white/[0.08]"
+              className="inline-flex min-h-[36px] items-center gap-1.5 rounded-full border border-white/[0.08] bg-[#232327] px-3.5 py-1.5 text-xs font-medium text-[#F5F2EB] transition hover:border-white/[0.16] hover:bg-[#2B2B31]"
             >
               <Edit3 className="h-3.5 w-3.5" />
               {editingCountry ? "Close Editor" : "Edit Manually"}
@@ -667,7 +669,7 @@ export function RelocationTab({
           <form onSubmit={handleSaveCountry} className="space-y-4">
             <div className="grid gap-3 sm:grid-cols-3">
               <div>
-                <label className="mb-1 block text-xs text-zinc-400">Local Currency (ISO)</label>
+                <label className="mb-1 block text-xs text-[#A3A3A8]">Local Currency (ISO)</label>
                 <input
                   type="text"
                   maxLength={3}
@@ -678,7 +680,7 @@ export function RelocationTab({
                 />
               </div>
               <div>
-                <label className="mb-1 block text-xs text-zinc-400">PSW Permit Name</label>
+                <label className="mb-1 block text-xs text-[#A3A3A8]">PSW Permit Name</label>
                 <input
                   type="text"
                   value={cPswName}
@@ -687,7 +689,7 @@ export function RelocationTab({
                 />
               </div>
               <div>
-                <label className="mb-1 block text-xs text-zinc-400">PSW Duration (Months)</label>
+                <label className="mb-1 block text-xs text-[#A3A3A8]">PSW Duration (Months)</label>
                 <input
                   type="number"
                   min={0}
@@ -698,7 +700,7 @@ export function RelocationTab({
                 />
               </div>
               <div>
-                <label className="mb-1 block text-xs text-zinc-400">Work Hrs/Wk (Term)</label>
+                <label className="mb-1 block text-xs text-[#A3A3A8]">Work Hrs/Wk (Term)</label>
                 <input
                   type="number"
                   min={0}
@@ -710,7 +712,7 @@ export function RelocationTab({
                 />
               </div>
               <div>
-                <label className="mb-1 block text-xs text-zinc-400">Work Hrs/Wk (Break)</label>
+                <label className="mb-1 block text-xs text-[#A3A3A8]">Work Hrs/Wk (Break)</label>
                 <input
                   type="number"
                   min={0}
@@ -722,7 +724,7 @@ export function RelocationTab({
                 />
               </div>
               <div>
-                <label className="mb-1 block text-xs text-zinc-400">Dual Citizenship Allowed</label>
+                <label className="mb-1 block text-xs text-[#A3A3A8]">Dual Citizenship Allowed</label>
                 <select
                   value={cDualCit}
                   onChange={(e) => setCDualCit(e.target.value)}
@@ -734,7 +736,7 @@ export function RelocationTab({
                 </select>
               </div>
               <div>
-                <label className="mb-1 block text-xs text-zinc-400">Student Wage Min (/hr)</label>
+                <label className="mb-1 block text-xs text-[#A3A3A8]">Student Wage Min (/hr)</label>
                 <input
                   type="number"
                   min={0}
@@ -745,7 +747,7 @@ export function RelocationTab({
                 />
               </div>
               <div>
-                <label className="mb-1 block text-xs text-zinc-400">Student Wage Typical (/hr)</label>
+                <label className="mb-1 block text-xs text-[#A3A3A8]">Student Wage Typical (/hr)</label>
                 <input
                   type="number"
                   min={0}
@@ -757,7 +759,7 @@ export function RelocationTab({
               </div>
               <div className="grid grid-cols-2 gap-2">
                 <div>
-                  <label className="mb-1 block text-xs text-zinc-400">PR Min Yrs</label>
+                  <label className="mb-1 block text-xs text-[#A3A3A8]">PR Min Yrs</label>
                   <input
                     type="number"
                     min={0}
@@ -768,7 +770,7 @@ export function RelocationTab({
                   />
                 </div>
                 <div>
-                  <label className="mb-1 block text-xs text-zinc-400">Citizenship Yrs</label>
+                  <label className="mb-1 block text-xs text-[#A3A3A8]">Citizenship Yrs</label>
                   <input
                     type="number"
                     min={0}
@@ -782,7 +784,7 @@ export function RelocationTab({
             </div>
             <div className="grid gap-3 sm:grid-cols-2">
               <div>
-                <label className="mb-1 block text-xs text-zinc-400">Healthcare Summary</label>
+                <label className="mb-1 block text-xs text-[#A3A3A8]">Healthcare Summary</label>
                 <textarea
                   rows={2}
                   value={cHealthcare}
@@ -791,7 +793,7 @@ export function RelocationTab({
                 />
               </div>
               <div>
-                <label className="mb-1 block text-xs text-zinc-400">Dependent Visa Rules</label>
+                <label className="mb-1 block text-xs text-[#A3A3A8]">Dependent Visa Rules</label>
                 <textarea
                   rows={2}
                   value={cDependent}
@@ -804,27 +806,27 @@ export function RelocationTab({
               <button
                 type="button"
                 onClick={() => setEditingCountry(false)}
-                className="rounded-xl border border-white/10 bg-white/[0.04] px-3.5 py-1.5 text-xs text-zinc-300"
+                className="min-h-[38px] rounded-full border border-white/[0.08] bg-[#232327] px-4 py-1.5 text-xs font-medium text-[#F5F2EB] transition hover:bg-[#2B2B31]"
               >
                 Cancel
               </button>
               <button
                 type="submit"
                 disabled={saving}
-                className="rounded-xl bg-zinc-100 px-3.5 py-1.5 text-xs font-medium text-zinc-950 disabled:opacity-50"
+                className="min-h-[38px] rounded-full bg-[#D47E52] px-4 py-1.5 text-xs font-semibold text-[#111113] transition hover:bg-[#E08B60] disabled:opacity-50"
               >
                 {saving ? "Saving..." : "Save & Lock Verified"}
               </button>
             </div>
           </form>
         ) : !countryGuide ? (
-          <div className="rounded-xl border border-dashed border-white/10 bg-zinc-950/50 p-5 text-xs text-zinc-400">
+          <div className="rounded-xl border border-dashed border-white/[0.1] bg-[#141417] p-5 text-xs text-[#A3A3A8]">
             No cached country relocation guide yet for {countryName}. Click{" "}
-            <strong className="text-zinc-200">Refresh All / Country</strong> or{" "}
+            <strong className="text-[#F5F2EB]">Refresh All / Country</strong> or{" "}
             <button
               type="button"
               onClick={() => setEditingCountry(true)}
-              className="text-indigo-300 underline"
+              className="text-[#C9D5EC] underline hover:text-[#DCE5F5]"
             >
               add facts manually
             </button>
@@ -834,7 +836,7 @@ export function RelocationTab({
           <div>
             <dl className="grid gap-4 text-xs sm:grid-cols-2 lg:grid-cols-3">
               <div>
-                <dt className="flex flex-wrap items-center justify-between gap-1 text-zinc-500">
+                <dt className="flex flex-wrap items-center justify-between gap-1 text-[#7A7A82]">
                   <span>Post-Study Work Permit</span>
                   <div className="flex items-center gap-1">
                     <ProvenancePill
@@ -854,7 +856,7 @@ export function RelocationTab({
                     />
                   </div>
                 </dt>
-                <dd className="mt-1 space-y-1 text-zinc-200">
+                <dd className="mt-1 space-y-1 text-[#F5F2EB]">
                   <div className="font-medium tabular-nums">
                     {countryGuide.psw_duration_months != null ? (
                       `${countryGuide.psw_duration_months} months`
@@ -866,12 +868,12 @@ export function RelocationTab({
                       : ""}
                   </div>
                   {countryGuide.psw_eligibility && (
-                    <p className="text-[11px] text-zinc-400">
+                    <p className="text-[11px] text-[#A3A3A8]">
                       {countryGuide.psw_eligibility}
                     </p>
                   )}
                   {countryGuide.psw_job_search_rules && (
-                    <p className="text-[11px] text-zinc-500">
+                    <p className="text-[11px] text-[#7A7A82]">
                       {countryGuide.psw_job_search_rules}
                     </p>
                   )}
@@ -879,7 +881,7 @@ export function RelocationTab({
               </div>
 
               <div>
-                <dt className="flex flex-wrap items-center justify-between gap-1 text-zinc-500">
+                <dt className="flex flex-wrap items-center justify-between gap-1 text-[#7A7A82]">
                   <span>Student Work Rights</span>
                   <div className="flex items-center gap-1">
                     <ProvenancePill
@@ -899,7 +901,7 @@ export function RelocationTab({
                     />
                   </div>
                 </dt>
-                <dd className="mt-1 space-y-1 text-zinc-200 tabular-nums">
+                <dd className="mt-1 space-y-1 text-[#F5F2EB] tabular-nums">
                   <div>
                     Term:{" "}
                     {countryGuide.work_hours_term_weekly != null ? (
@@ -914,7 +916,7 @@ export function RelocationTab({
                       <EmptyNull value={null} onAddClick={() => setEditingCountry(true)} />
                     )}
                   </div>
-                  <div className="text-[11px] text-zinc-400">
+                  <div className="text-[11px] text-[#A3A3A8]">
                     Hourly wage (min / typical):{" "}
                     <FxAmount
                       amount={countryGuide.student_wage_hourly_min}
@@ -937,7 +939,7 @@ export function RelocationTab({
                     />
                   </div>
                   {countryGuide.work_rights_notes && (
-                    <p className="text-[11px] text-zinc-500">
+                    <p className="text-[11px] text-[#7A7A82]">
                       {countryGuide.work_rights_notes}
                     </p>
                   )}
@@ -945,7 +947,7 @@ export function RelocationTab({
               </div>
 
               <div>
-                <dt className="flex flex-wrap items-center justify-between gap-1 text-zinc-500">
+                <dt className="flex flex-wrap items-center justify-between gap-1 text-[#7A7A82]">
                   <span>PR &amp; Citizenship</span>
                   <div className="flex items-center gap-1">
                     <ProvenancePill
@@ -965,7 +967,7 @@ export function RelocationTab({
                     />
                   </div>
                 </dt>
-                <dd className="mt-1 space-y-1 text-zinc-200 tabular-nums">
+                <dd className="mt-1 space-y-1 text-[#F5F2EB] tabular-nums">
                   <div>
                     PR:{" "}
                     {countryGuide.pr_min_years != null ? (
@@ -980,7 +982,7 @@ export function RelocationTab({
                       <EmptyNull value={null} onAddClick={() => setEditingCountry(true)} />
                     )}
                   </div>
-                  <div className="text-[11px] text-zinc-400">
+                  <div className="text-[11px] text-[#A3A3A8]">
                     Dual citizenship:{" "}
                     {countryGuide.dual_citizenship_allowed === null ? (
                       <EmptyNull value={null} onAddClick={() => setEditingCountry(true)} />
@@ -991,12 +993,12 @@ export function RelocationTab({
                     )}
                   </div>
                   {countryGuide.pr_requirements && (
-                    <p className="text-[11px] text-zinc-500">
+                    <p className="text-[11px] text-[#7A7A82]">
                       PR: {countryGuide.pr_requirements}
                     </p>
                   )}
                   {countryGuide.citizenship_requirements && (
-                    <p className="text-[11px] text-zinc-500">
+                    <p className="text-[11px] text-[#7A7A82]">
                       Citizenship: {countryGuide.citizenship_requirements}
                     </p>
                   )}
@@ -1004,9 +1006,9 @@ export function RelocationTab({
               </div>
 
               <div className="sm:col-span-2 lg:col-span-3">
-                <div className="grid gap-4 border-t border-white/10 pt-3 sm:grid-cols-2">
+                <div className="grid gap-4 border-t border-white/[0.06] pt-3.5 sm:grid-cols-2">
                   <div>
-                    <dt className="flex items-center justify-between gap-2 text-zinc-500">
+                    <dt className="flex items-center justify-between gap-2 text-[#7A7A82]">
                       <span>Healthcare Summary</span>
                       <VerifiedBadge
                         compact
@@ -1018,7 +1020,7 @@ export function RelocationTab({
                         ])}
                       />
                     </dt>
-                    <dd className="mt-1 text-zinc-300">
+                    <dd className="mt-1 text-[#A3A3A8]">
                       <EmptyNull
                         value={countryGuide.healthcare_summary}
                         onAddClick={() => setEditingCountry(true)}
@@ -1026,7 +1028,7 @@ export function RelocationTab({
                     </dd>
                   </div>
                   <div>
-                    <dt className="flex items-center justify-between gap-2 text-zinc-500">
+                    <dt className="flex items-center justify-between gap-2 text-[#7A7A82]">
                       <span>Dependent / Spouse Visa Rules</span>
                       <VerifiedBadge
                         compact
@@ -1038,7 +1040,7 @@ export function RelocationTab({
                         ])}
                       />
                     </dt>
-                    <dd className="mt-1 text-zinc-300">
+                    <dd className="mt-1 text-[#A3A3A8]">
                       <EmptyNull
                         value={countryGuide.dependent_visa_rules}
                         onAddClick={() => setEditingCountry(true)}
@@ -1054,11 +1056,11 @@ export function RelocationTab({
       </section>
 
       {/* 2. SHARED CITY GUIDE */}
-      <section className="rounded-2xl border border-white/10 bg-[#111114] p-5 sm:p-6">
-        <div className="mb-4 flex flex-wrap items-center justify-between gap-2 border-b border-white/10 pb-3">
+      <section className="rounded-2xl border border-white/[0.06] bg-[#18181B] p-5 sm:p-6">
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-2 border-b border-white/[0.06] pb-3.5">
           <div className="flex flex-wrap items-center gap-2">
-            <Building2 className="h-4 w-4 text-sky-400" />
-            <h3 className="text-sm font-semibold text-zinc-100">
+            <Building2 className="h-4 w-4 text-[#7C90B8]" />
+            <h3 className="text-sm font-semibold text-[#F5F2EB]">
               City Cost &amp; Life — {cityName ?? "No City Assigned"}
             </h3>
             {cityStale.stale && (
@@ -1078,7 +1080,7 @@ export function RelocationTab({
                       pending: cityGuide?.pending_ai_update ?? null,
                     })
                   }
-                  className="inline-flex items-center gap-1 rounded-lg border border-amber-500/35 bg-amber-500/15 px-2.5 py-1 text-xs font-medium text-amber-200 hover:bg-amber-500/25"
+                  className="inline-flex min-h-[34px] items-center gap-1 rounded-full border border-[#F59E0B]/35 bg-[#F59E0B]/15 px-3 py-1 text-xs font-medium text-[#FDE68A] transition hover:bg-[#F59E0B]/25"
                 >
                   <AlertTriangle className="h-3.5 w-3.5" />
                   Review {Object.keys(cityPending.fields).length} Conflict(s)
@@ -1087,7 +1089,7 @@ export function RelocationTab({
               <button
                 type="button"
                 onClick={() => setEditingCity((v) => !v)}
-                className="inline-flex items-center gap-1 rounded-xl border border-white/10 bg-white/[0.04] px-3 py-1.5 text-xs font-medium text-zinc-200 hover:bg-white/[0.08]"
+                className="inline-flex min-h-[36px] items-center gap-1.5 rounded-full border border-white/[0.08] bg-[#232327] px-3.5 py-1.5 text-xs font-medium text-[#F5F2EB] transition hover:border-white/[0.16] hover:bg-[#2B2B31]"
               >
                 <Edit3 className="h-3.5 w-3.5" />
                 {editingCity ? "Close Editor" : "Edit Manually"}
@@ -1097,14 +1099,14 @@ export function RelocationTab({
         </div>
 
         {!cityId ? (
-          <p className="text-xs text-zinc-500">
+          <p className="text-xs text-[#7A7A82]">
             Assign a city to this university to load city-level monthly living costs and job-market intelligence.
           </p>
         ) : editingCity ? (
           <form onSubmit={handleSaveCity} className="space-y-4">
             <div className="grid gap-3 sm:grid-cols-3">
               <div>
-                <label className="mb-1 block text-xs text-zinc-400">Cost Currency (ISO)</label>
+                <label className="mb-1 block text-xs text-[#A3A3A8]">Cost Currency (ISO)</label>
                 <input
                   type="text"
                   maxLength={3}
@@ -1115,7 +1117,7 @@ export function RelocationTab({
                 />
               </div>
               <div>
-                <label className="mb-1 block text-xs text-zinc-400">Shared Room / mo</label>
+                <label className="mb-1 block text-xs text-[#A3A3A8]">Shared Room / mo</label>
                 <input
                   type="number"
                   min={0}
@@ -1126,7 +1128,7 @@ export function RelocationTab({
                 />
               </div>
               <div>
-                <label className="mb-1 block text-xs text-zinc-400">Studio / mo</label>
+                <label className="mb-1 block text-xs text-[#A3A3A8]">Studio / mo</label>
                 <input
                   type="number"
                   min={0}
@@ -1137,7 +1139,7 @@ export function RelocationTab({
                 />
               </div>
               <div>
-                <label className="mb-1 block text-xs text-zinc-400">Groceries / mo</label>
+                <label className="mb-1 block text-xs text-[#A3A3A8]">Groceries / mo</label>
                 <input
                   type="number"
                   min={0}
@@ -1148,7 +1150,7 @@ export function RelocationTab({
                 />
               </div>
               <div>
-                <label className="mb-1 block text-xs text-zinc-400">Transit Pass / mo</label>
+                <label className="mb-1 block text-xs text-[#A3A3A8]">Transit Pass / mo</label>
                 <input
                   type="number"
                   min={0}
@@ -1159,7 +1161,7 @@ export function RelocationTab({
                 />
               </div>
               <div>
-                <label className="mb-1 block text-xs text-zinc-400">Insurance / mo</label>
+                <label className="mb-1 block text-xs text-[#A3A3A8]">Insurance / mo</label>
                 <input
                   type="number"
                   min={0}
@@ -1172,7 +1174,7 @@ export function RelocationTab({
             </div>
             <div className="grid gap-3 sm:grid-cols-2">
               <div>
-                <label className="mb-1 block text-xs text-zinc-400">Local Language for Jobs</label>
+                <label className="mb-1 block text-xs text-[#A3A3A8]">Local Language for Jobs</label>
                 <input
                   type="text"
                   value={cityLanguage}
@@ -1181,7 +1183,7 @@ export function RelocationTab({
                 />
               </div>
               <div>
-                <label className="mb-1 block text-xs text-zinc-400">Graduate Job Market</label>
+                <label className="mb-1 block text-xs text-[#A3A3A8]">Graduate Job Market</label>
                 <input
                   type="text"
                   value={cityMarket}
@@ -1190,7 +1192,7 @@ export function RelocationTab({
                 />
               </div>
               <div>
-                <label className="mb-1 block text-xs text-zinc-400">Safety Summary</label>
+                <label className="mb-1 block text-xs text-[#A3A3A8]">Safety Summary</label>
                 <input
                   type="text"
                   value={citySafety}
@@ -1199,7 +1201,7 @@ export function RelocationTab({
                 />
               </div>
               <div>
-                <label className="mb-1 block text-xs text-zinc-400">Climate Summary</label>
+                <label className="mb-1 block text-xs text-[#A3A3A8]">Climate Summary</label>
                 <input
                   type="text"
                   value={cityClimate}
@@ -1212,27 +1214,27 @@ export function RelocationTab({
               <button
                 type="button"
                 onClick={() => setEditingCity(false)}
-                className="rounded-xl border border-white/10 bg-white/[0.04] px-3.5 py-1.5 text-xs text-zinc-300"
+                className="min-h-[38px] rounded-full border border-white/[0.08] bg-[#232327] px-4 py-1.5 text-xs font-medium text-[#F5F2EB] transition hover:bg-[#2B2B31]"
               >
                 Cancel
               </button>
               <button
                 type="submit"
                 disabled={saving}
-                className="rounded-xl bg-zinc-100 px-3.5 py-1.5 text-xs font-medium text-zinc-950 disabled:opacity-50"
+                className="min-h-[38px] rounded-full bg-[#D47E52] px-4 py-1.5 text-xs font-semibold text-[#111113] transition hover:bg-[#E08B60] disabled:opacity-50"
               >
                 {saving ? "Saving..." : "Save & Lock Verified"}
               </button>
             </div>
           </form>
         ) : !cityGuide ? (
-          <div className="rounded-xl border border-dashed border-white/10 bg-zinc-950/50 p-5 text-xs text-zinc-400">
+          <div className="rounded-xl border border-dashed border-white/[0.1] bg-[#141417] p-5 text-xs text-[#A3A3A8]">
             No cached living-cost guide yet for {cityName}. Click{" "}
-            <strong className="text-zinc-200">Refresh All / City</strong> or{" "}
+            <strong className="text-[#F5F2EB]">Refresh All / City</strong> or{" "}
             <button
               type="button"
               onClick={() => setEditingCity(true)}
-              className="text-indigo-300 underline"
+              className="text-[#C9D5EC] underline hover:text-[#DCE5F5]"
             >
               enter costs manually
             </button>
@@ -1241,7 +1243,7 @@ export function RelocationTab({
         ) : (
           <div className="space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <div className="flex flex-wrap items-center gap-2 text-xs text-zinc-400">
+              <div className="flex flex-wrap items-center gap-2 text-xs text-[#A3A3A8]">
                 <span>Monthly Cost Breakdown</span>
                 <ProvenancePill
                   prov={getProvenance(
@@ -1288,9 +1290,9 @@ export function RelocationTab({
               ].map((item) => (
                 <div
                   key={item.label}
-                  className="rounded-xl border border-white/10 bg-zinc-950/50 p-3"
+                  className="rounded-xl border border-white/[0.06] bg-[#141417] p-3.5"
                 >
-                  <div className="text-[11px] text-zinc-500">{item.label}</div>
+                  <div className="text-[11px] text-[#7A7A82]">{item.label}</div>
                   <div className="mt-1">
                     <FxAmount
                       amount={item.val}
@@ -1303,11 +1305,11 @@ export function RelocationTab({
                 </div>
               ))}
 
-              <div className="rounded-xl border border-indigo-500/25 bg-indigo-500/[0.06] p-3">
-                <div className="text-[11px] text-indigo-300">
+              <div className="rounded-xl border border-[#D47E52]/30 bg-gradient-to-br from-[#D47E52]/[0.1] via-[#141417] to-[#7C90B8]/[0.08] p-3.5">
+                <div className="text-[11px] font-medium text-[#F3CBB5]">
                   Est. Monthly Total (Shared / Studio)
                 </div>
-                <div className="mt-1 space-y-0.5 text-xs">
+                <div className="mt-1.5 space-y-0.5 text-xs text-[#F5F2EB]">
                   <div>
                     Shared:{" "}
                     <FxAmount
@@ -1332,7 +1334,7 @@ export function RelocationTab({
               </div>
             </div>
 
-            <dl className="grid gap-4 border-t border-white/10 pt-3 text-xs sm:grid-cols-2">
+            <dl className="grid gap-4 border-t border-white/[0.06] pt-3.5 text-xs sm:grid-cols-2">
               {(
                 [
                   ["local_language_for_jobs", "Local Language for Jobs", cityGuide.local_language_for_jobs],
@@ -1342,7 +1344,7 @@ export function RelocationTab({
                 ] as const
               ).map(([key, label, value]) => (
                 <div key={key}>
-                  <dt className="flex items-center justify-between gap-2 text-zinc-500">
+                  <dt className="flex items-center justify-between gap-2 text-[#7A7A82]">
                     <span>{label}</span>
                     <VerifiedBadge
                       compact
@@ -1352,7 +1354,7 @@ export function RelocationTab({
                       verified={isGroupLocked(cityGuide.verified_fields, [key])}
                     />
                   </dt>
-                  <dd className="mt-1 text-zinc-300">
+                  <dd className="mt-1 text-[#A3A3A8]">
                     <EmptyNull value={value} onAddClick={() => setEditingCity(true)} />
                   </dd>
                 </div>
@@ -1362,7 +1364,7 @@ export function RelocationTab({
             <FxAttributionFooter
               referenceCurrency={referenceCurrency}
               fxRates={fxRates}
-              className="border-t border-white/10 pt-3"
+              className="border-t border-white/[0.06] pt-3"
             />
             <SourceLinksRow urls={cityGuide.source_urls} />
           </div>
@@ -1372,15 +1374,21 @@ export function RelocationTab({
       {/* 3. PER-USER VISA & FINANCIAL PROOF CARDS */}
       <section className="space-y-3">
         <div className="flex items-center gap-2">
-          <ShieldCheck className="h-4 w-4 text-emerald-400" />
-          <h3 className="text-sm font-semibold text-zinc-100">
+          <ShieldCheck className="h-4 w-4 text-[#34D399]" />
+          <h3 className="text-sm font-semibold text-[#F5F2EB]">
             Student Visa &amp; Financial Proof (Per Applicant Passport)
           </h3>
         </div>
 
         <div className="grid gap-4 lg:grid-cols-2">
-          {profiles.map((profile) => {
+          {profiles.map((profile, idx) => {
             const visa = visaAssessments.find((v) => v.user_id === profile.user_id) ?? null;
+            const slot: 1 | 2 = slotByUserId[profile.user_id] ?? (idx === 0 ? 1 : 2);
+            const cardShell =
+              slot === 1
+                ? "border-[#D47E52]/25 bg-gradient-to-b from-[#D47E52]/[0.07] via-[#18181B] to-[#18181B]"
+                : "border-[#7C90B8]/28 bg-gradient-to-b from-[#7C90B8]/[0.08] via-[#18181B] to-[#18181B]";
+            const dotClass = slot === 1 ? "bg-[#D47E52]" : "bg-[#7C90B8]";
             const passportLabel = profile.passport_country_id
               ? (countryNamesById[profile.passport_country_id] ??
                   profile.passport_country_id)
@@ -1394,15 +1402,16 @@ export function RelocationTab({
             return (
               <div
                 key={profile.user_id}
-                className="rounded-2xl border border-white/10 bg-[#111114] p-5"
+                className={`rounded-2xl border p-5 ${cardShell}`}
               >
-                <div className="mb-3 flex flex-wrap items-center justify-between gap-2 border-b border-white/10 pb-3">
+                <div className="mb-3.5 flex flex-wrap items-center justify-between gap-2 border-b border-white/[0.06] pb-3">
                   <div>
                     <div className="flex flex-wrap items-center gap-2">
-                      <span className="text-sm font-semibold text-zinc-100">
+                      <span className={`h-2 w-2 shrink-0 rounded-full ${dotClass}`} />
+                      <span className="text-sm font-semibold text-[#F5F2EB]">
                         {profile.display_name}
                       </span>
-                      <span className="rounded-full border border-white/10 bg-zinc-950 px-2 py-0.5 text-[11px] text-zinc-400">
+                      <span className="rounded-full border border-white/[0.08] bg-[#141417] px-2.5 py-0.5 text-[11px] text-[#A3A3A8]">
                         {passportLabel}
                       </span>
                       {staleInfo.stale && (
@@ -1425,7 +1434,7 @@ export function RelocationTab({
                               pending: visa.pending_ai_update,
                             })
                           }
-                          className="rounded-lg border border-amber-500/35 bg-amber-500/15 px-2 py-1 text-[11px] font-medium text-amber-200 hover:bg-amber-500/25"
+                          className="min-h-[32px] rounded-full border border-[#F59E0B]/35 bg-[#F59E0B]/15 px-3 py-1 text-[11px] font-medium text-[#FDE68A] transition hover:bg-[#F59E0B]/25"
                         >
                           {Object.keys(visaPending.fields).length} Conflict(s)
                         </button>
@@ -1437,7 +1446,7 @@ export function RelocationTab({
                             ? setEditingVisaId(null)
                             : startEditVisa(visa)
                         }
-                        className="inline-flex items-center gap-1 rounded-lg border border-white/10 bg-white/[0.04] px-2.5 py-1 text-[11px] font-medium text-zinc-200 hover:bg-white/[0.08]"
+                        className="inline-flex min-h-[32px] items-center gap-1 rounded-full border border-white/[0.08] bg-[#232327] px-3 py-1 text-[11px] font-medium text-[#F5F2EB] transition hover:bg-[#2B2B31]"
                       >
                         <Edit3 className="h-3 w-3" />
                         {isEditingThisVisa ? "Cancel" : "Edit"}
@@ -1447,10 +1456,10 @@ export function RelocationTab({
                 </div>
 
                 {!visa ? (
-                  <p className="text-xs text-zinc-500">
+                  <p className="text-xs text-[#7A7A82]">
                     No passport-specific visa assessment cached yet. Click{" "}
-                    <strong className="text-zinc-300">Refresh All</strong> or{" "}
-                    <strong className="text-zinc-300">Visa</strong> above to generate.
+                    <strong className="text-[#F5F2EB]">Refresh All</strong> or{" "}
+                    <strong className="text-[#F5F2EB]">Visa</strong> above to generate.
                   </p>
                 ) : isEditingThisVisa ? (
                   <form
@@ -1459,7 +1468,7 @@ export function RelocationTab({
                   >
                     <div className="grid gap-2.5 sm:grid-cols-2">
                       <div className="sm:col-span-2">
-                        <label className="mb-1 block text-[11px] text-zinc-400">
+                        <label className="mb-1 block text-[11px] text-[#A3A3A8]">
                           Visa Name
                         </label>
                         <input
@@ -1470,7 +1479,7 @@ export function RelocationTab({
                         />
                       </div>
                       <div>
-                        <label className="mb-1 block text-[11px] text-zinc-400">
+                        <label className="mb-1 block text-[11px] text-[#A3A3A8]">
                           Financial Proof Amount
                         </label>
                         <input
@@ -1483,7 +1492,7 @@ export function RelocationTab({
                         />
                       </div>
                       <div>
-                        <label className="mb-1 block text-[11px] text-zinc-400">
+                        <label className="mb-1 block text-[11px] text-[#A3A3A8]">
                           Proof Currency (ISO)
                         </label>
                         <input
@@ -1495,7 +1504,7 @@ export function RelocationTab({
                         />
                       </div>
                       <div>
-                        <label className="mb-1 block text-[11px] text-zinc-400">
+                        <label className="mb-1 block text-[11px] text-[#A3A3A8]">
                           Proof Period
                         </label>
                         <input
@@ -1507,7 +1516,7 @@ export function RelocationTab({
                         />
                       </div>
                       <div>
-                        <label className="mb-1 block text-[11px] text-zinc-400">
+                        <label className="mb-1 block text-[11px] text-[#A3A3A8]">
                           Proof Method
                         </label>
                         <input
@@ -1519,7 +1528,7 @@ export function RelocationTab({
                         />
                       </div>
                       <div>
-                        <label className="mb-1 block text-[11px] text-zinc-400">
+                        <label className="mb-1 block text-[11px] text-[#A3A3A8]">
                           Visa Fee Amount
                         </label>
                         <input
@@ -1532,7 +1541,7 @@ export function RelocationTab({
                         />
                       </div>
                       <div>
-                        <label className="mb-1 block text-[11px] text-zinc-400">
+                        <label className="mb-1 block text-[11px] text-[#A3A3A8]">
                           Visa Fee Currency (ISO)
                         </label>
                         <input
@@ -1544,7 +1553,7 @@ export function RelocationTab({
                         />
                       </div>
                       <div>
-                        <label className="mb-1 block text-[11px] text-zinc-400">
+                        <label className="mb-1 block text-[11px] text-[#A3A3A8]">
                           Min Days
                         </label>
                         <input
@@ -1556,7 +1565,7 @@ export function RelocationTab({
                         />
                       </div>
                       <div>
-                        <label className="mb-1 block text-[11px] text-zinc-400">
+                        <label className="mb-1 block text-[11px] text-[#A3A3A8]">
                           Max Days
                         </label>
                         <input
@@ -1569,7 +1578,7 @@ export function RelocationTab({
                       </div>
                     </div>
                     <div>
-                      <label className="mb-1 block text-[11px] text-zinc-400">
+                      <label className="mb-1 block text-[11px] text-[#A3A3A8]">
                         Visa Rules Summary
                       </label>
                       <textarea
@@ -1580,7 +1589,7 @@ export function RelocationTab({
                       />
                     </div>
                     <div>
-                      <label className="mb-1 block text-[11px] text-zinc-400">
+                      <label className="mb-1 block text-[11px] text-[#A3A3A8]">
                         Scholarship Eligibility
                       </label>
                       <textarea
@@ -1594,14 +1603,14 @@ export function RelocationTab({
                       <button
                         type="button"
                         onClick={() => setEditingVisaId(null)}
-                        className="rounded-lg border border-white/10 px-3 py-1 text-xs text-zinc-300"
+                        className="min-h-[36px] rounded-full border border-white/[0.08] bg-[#232327] px-3.5 py-1 text-xs font-medium text-[#F5F2EB] transition hover:bg-[#2B2B31]"
                       >
                         Cancel
                       </button>
                       <button
                         type="submit"
                         disabled={saving}
-                        className="rounded-lg bg-zinc-100 px-3 py-1 text-xs font-medium text-zinc-950 disabled:opacity-50"
+                        className="min-h-[36px] rounded-full bg-[#D47E52] px-4 py-1 text-xs font-semibold text-[#111113] transition hover:bg-[#E08B60] disabled:opacity-50"
                       >
                         {saving ? "Saving..." : "Save & Lock"}
                       </button>
@@ -1610,7 +1619,7 @@ export function RelocationTab({
                 ) : (
                   <div className="space-y-3 text-xs">
                     <div>
-                      <div className="flex items-center justify-between gap-2 text-zinc-500">
+                      <div className="flex items-center justify-between gap-2 text-[#7A7A82]">
                         <span>Visa Type</span>
                         <VerifiedBadge
                           compact
@@ -1622,18 +1631,18 @@ export function RelocationTab({
                           ])}
                         />
                       </div>
-                      <p className="mt-0.5 font-medium text-zinc-100">
+                      <p className="mt-0.5 font-medium text-[#F5F2EB]">
                         <EmptyNull value={visa.student_visa_name} />
                       </p>
                       {visa.visa_rules_summary && (
-                        <p className="mt-1 text-[11px] text-zinc-400">
+                        <p className="mt-1 text-[11px] text-[#A3A3A8]">
                           {visa.visa_rules_summary}
                         </p>
                       )}
                     </div>
 
-                    <div className="rounded-xl border border-white/10 bg-zinc-950/50 p-3">
-                      <div className="flex flex-wrap items-center justify-between gap-1 text-zinc-500">
+                    <div className="rounded-xl border border-white/[0.06] bg-[#141417] p-3.5">
+                      <div className="flex flex-wrap items-center justify-between gap-1 text-[#7A7A82]">
                         <span>Financial Proof</span>
                         <div className="flex items-center gap-1">
                           <ProvenancePill
@@ -1668,7 +1677,7 @@ export function RelocationTab({
                         />
                       </div>
                       {visa.financial_proof_method && (
-                        <p className="mt-1 text-[11px] text-zinc-400">
+                        <p className="mt-1 text-[11px] text-[#A3A3A8]">
                           Method: {visa.financial_proof_method}
                         </p>
                       )}
@@ -1676,7 +1685,7 @@ export function RelocationTab({
 
                     <div className="grid gap-3 sm:grid-cols-2">
                       <div>
-                        <div className="flex items-center justify-between gap-1 text-zinc-500">
+                        <div className="flex items-center justify-between gap-1 text-[#7A7A82]">
                           <span>Visa Fee</span>
                           <VerifiedBadge
                             compact
@@ -1699,7 +1708,7 @@ export function RelocationTab({
                         </div>
                       </div>
                       <div>
-                        <div className="flex items-center justify-between gap-1 text-zinc-500">
+                        <div className="flex items-center justify-between gap-1 text-[#7A7A82]">
                           <span>Processing Time</span>
                           <VerifiedBadge
                             compact
@@ -1712,7 +1721,7 @@ export function RelocationTab({
                             ])}
                           />
                         </div>
-                        <div className="mt-1 tabular-nums text-zinc-200">
+                        <div className="mt-1 tabular-nums text-[#F5F2EB]">
                           {visa.processing_days_min == null &&
                           visa.processing_days_max == null ? (
                             <EmptyNull value={null} />
@@ -1727,7 +1736,7 @@ export function RelocationTab({
                     </div>
 
                     <div>
-                      <span className="text-zinc-500">Required Documents</span>
+                      <span className="text-[#7A7A82]">Required Documents</span>
                       {visa.required_documents.length === 0 ? (
                         <div className="mt-1">
                           <EmptyNull value={null} />
@@ -1737,7 +1746,7 @@ export function RelocationTab({
                           {visa.required_documents.map((doc) => (
                             <span
                               key={doc}
-                              className="rounded-lg border border-white/10 bg-zinc-950 px-2 py-0.5 text-[11px] text-zinc-300"
+                              className="rounded-full border border-white/[0.08] bg-[#141417] px-2.5 py-0.5 text-[11px] text-[#A3A3A8]"
                             >
                               {doc}
                             </span>
@@ -1747,8 +1756,8 @@ export function RelocationTab({
                     </div>
 
                     <div>
-                      <span className="text-zinc-500">Scholarship Eligibility</span>
-                      <p className="mt-0.5 text-zinc-300">
+                      <span className="text-[#7A7A82]">Scholarship Eligibility</span>
+                      <p className="mt-0.5 text-[#A3A3A8]">
                         <EmptyNull value={visa.scholarship_eligibility} />
                       </p>
                     </div>

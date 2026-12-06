@@ -1,4 +1,4 @@
-import { NextResponse, type NextRequest } from "next/server";
+import { NextResponse, after, type NextRequest } from "next/server";
 import { z } from "zod";
 import { generateGroundedJson } from "@/lib/ai/gemini";
 import { salvageDirectLookup } from "@/lib/ai/partial-parse";
@@ -9,6 +9,11 @@ import {
 import { AiJobError, runGroundedAiJob } from "@/lib/ai/runner";
 import { DIRECT_LOOKUP_RESPONSE_JSON_SCHEMA } from "@/lib/ai/schemas/direct-lookup";
 import { buildDirectLookupQueries } from "@/lib/ai/web-search";
+import {
+  ensureUniversityCover,
+  isCoverCacheFresh,
+  pickSafeImageCandidate,
+} from "@/lib/media/fetch-cover";
 import { validateAdmissionsUrl } from "@/lib/url/validator";
 import {
   extractDomain,
@@ -120,13 +125,24 @@ export async function POST(request: NextRequest) {
       if (normalizedDomains.length > 0) {
         const { data: domainMatch } = await supabase
           .from("universities")
-          .select("id")
+          .select("id, image_url, image_fetched_at")
           .eq("country_id", data.country_id)
           .overlaps("domains", normalizedDomains)
           .limit(1)
           .maybeSingle();
 
         if (domainMatch) {
+          if (!isCoverCacheFresh(domainMatch.image_url, domainMatch.image_fetched_at)) {
+            try {
+              after(async () => {
+                await ensureUniversityCover(supabase, domainMatch.id, {
+                  candidateImages: gemini.images,
+                }).catch(() => undefined);
+              });
+            } catch {
+              // Ignore when outside Next.js request scope
+            }
+          }
           return {
             outcome: salvaged.status === "partial" ? "partial" : "success",
             groundedQueries: gemini.webSearchQueriesCount,
@@ -146,13 +162,24 @@ export async function POST(request: NextRequest) {
       if (nameNorm) {
         const { data: nameMatch } = await supabase
           .from("universities")
-          .select("id")
+          .select("id, image_url, image_fetched_at")
           .eq("country_id", data.country_id)
           .eq("name_norm", nameNorm)
           .limit(1)
           .maybeSingle();
 
         if (nameMatch) {
+          if (!isCoverCacheFresh(nameMatch.image_url, nameMatch.image_fetched_at)) {
+            try {
+              after(async () => {
+                await ensureUniversityCover(supabase, nameMatch.id, {
+                  candidateImages: gemini.images,
+                }).catch(() => undefined);
+              });
+            } catch {
+              // Ignore when outside Next.js request scope
+            }
+          }
           return {
             outcome: salvaged.status === "partial" ? "partial" : "success",
             groundedQueries: gemini.webSearchQueriesCount,
@@ -226,6 +253,7 @@ export async function POST(request: NextRequest) {
       }
 
       // 5. Insert new university (`source = 'ai_lookup'`)
+      const tavilyCoverUrl = await pickSafeImageCandidate(gemini.images ?? [], "university");
       const { data: insertedUni, error: insertError } = await supabase
         .from("universities")
         .insert({
@@ -244,6 +272,13 @@ export async function POST(request: NextRequest) {
           centralized_portal_name: data.centralized_portal_name,
           source_urls: data.source_urls,
           last_fetched_at: nowIso,
+          ...(tavilyCoverUrl
+            ? {
+                image_url: tavilyCoverUrl,
+                image_source: "tavily",
+                image_fetched_at: nowIso,
+              }
+            : {}),
         })
         .select("id")
         .single();
@@ -257,6 +292,16 @@ export async function POST(request: NextRequest) {
           outputTokens: gemini.outputTokens,
           message: insertError?.message ?? "Failed to persist looked-up university.",
         });
+      }
+
+      if (!tavilyCoverUrl) {
+        try {
+          after(async () => {
+            await ensureUniversityCover(supabase, insertedUni.id).catch(() => undefined);
+          });
+        } catch {
+          // Ignore when outside Next.js request scope
+        }
       }
 
       return {

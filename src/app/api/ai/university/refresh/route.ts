@@ -1,4 +1,4 @@
-import { NextResponse, type NextRequest } from "next/server";
+import { NextResponse, after, type NextRequest } from "next/server";
 import { z } from "zod";
 import { generateGroundedJson } from "@/lib/ai/gemini";
 import { salvageUniversityIntel } from "@/lib/ai/partial-parse";
@@ -16,6 +16,11 @@ import {
 } from "@/lib/ai/verified-merge";
 import { buildUniversityRefreshQueries } from "@/lib/ai/web-search";
 import type { Database, Json } from "@/lib/db/types";
+import {
+  ensureUniversityCover,
+  isCoverCacheFresh,
+  pickSafeImageCandidate,
+} from "@/lib/media/fetch-cover";
 import { requireAllowedUser } from "@/lib/supabase/server";
 import { validateAdmissionsUrl } from "@/lib/url/validator";
 import { extractDomain, normalizeText } from "@/lib/validation/common";
@@ -170,6 +175,10 @@ export async function POST(request: NextRequest) {
       const allowlistDomains = Array.from(domainSet);
 
       let pendingConflictsCount = 0;
+      let coverSaved = Boolean(university.image_url);
+      const tavilyCoverUrl = !university.image_url
+        ? await pickSafeImageCandidate(gemini.images ?? [], "university")
+        : null;
 
       // 1. Merge shared institutional fields on `universities`
       if (salvaged.data.shared) {
@@ -194,7 +203,15 @@ export async function POST(request: NextRequest) {
           pending_ai_update: mergedShared.pendingAiUpdate as unknown as Json | null,
           source_urls: shared.source_urls,
           last_fetched_at: nowIso,
+          ...(tavilyCoverUrl
+            ? {
+                image_url: tavilyCoverUrl,
+                image_source: "tavily",
+                image_fetched_at: nowIso,
+              }
+            : {}),
         };
+        if (tavilyCoverUrl) coverSaved = true;
 
         if (typeof mergedShared.directUpdates.admissions_url === "string") {
           const check = await validateAdmissionsUrl(
@@ -304,6 +321,26 @@ export async function POST(request: NextRequest) {
               existingMap.set(key, insertedProg);
             }
           }
+        }
+      } else if (tavilyCoverUrl) {
+        await supabase
+          .from("universities")
+          .update({
+            image_url: tavilyCoverUrl,
+            image_source: "tavily",
+            image_fetched_at: nowIso,
+          })
+          .eq("id", university.id);
+        coverSaved = true;
+      }
+
+      if (!coverSaved && !isCoverCacheFresh(university.image_url, university.image_fetched_at)) {
+        try {
+          after(async () => {
+            await ensureUniversityCover(supabase, university.id).catch(() => undefined);
+          });
+        } catch {
+          // Ignore when outside Next.js request scope
         }
       }
 

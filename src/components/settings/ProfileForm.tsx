@@ -37,7 +37,7 @@ function toNumberOrNull(v: string): number | null {
 }
 
 const INPUT_CLASS =
-  "w-full rounded-xl border border-white/10 bg-zinc-950 px-3 py-2 text-sm text-zinc-100 placeholder:text-zinc-500 outline-hidden transition focus:border-indigo-500/70 focus:ring-2 focus:ring-indigo-500/20";
+  "min-h-[44px] w-full rounded-xl border border-white/[0.08] bg-[#141417] px-3.5 py-2.5 text-base text-[#F5F2EB] placeholder:text-[#7A7A82] outline-hidden transition focus:border-[#D47E52]/65 focus:shadow-[0_0_0_3px_rgba(212,126,82,0.14)] sm:text-sm";
 
 export function ProfileForm({
   initialProfile,
@@ -174,30 +174,30 @@ export function ProfileForm({
       {error && (
         <div
           role="alert"
-          className="rounded-xl border border-rose-500/30 bg-rose-500/10 px-4 py-3 text-sm text-rose-300"
+          className="rounded-2xl border border-[#F87171]/30 bg-[#F87171]/10 px-4 py-3 text-sm text-[#FECACA]"
         >
           {error}
         </div>
       )}
       {savedNotice && (
-        <div className="flex items-center gap-2 rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-4 py-3 text-sm text-emerald-300">
+        <div className="flex items-center gap-2 rounded-2xl border border-[#34D399]/30 bg-[#34D399]/10 px-4 py-3 text-sm text-[#6EE7B7]">
           <Check className="h-4 w-4" />
           Profile saved. AI-relevant updates automatically increment your profile version.
         </div>
       )}
 
-      <section className="rounded-2xl border border-white/10 bg-[#111114] p-6 shadow-[0_1px_0_0_rgba(255,255,255,0.04)_inset]">
+      <section className="rounded-2xl border border-white/[0.06] bg-[#18181B] p-5 sm:p-6">
         <div className="mb-4 flex items-center justify-between">
-          <h2 className="text-sm font-semibold text-zinc-100">Identity &amp; Citizenship</h2>
+          <h2 className="text-sm font-semibold text-[#F5F2EB]">Identity &amp; Citizenship</h2>
           {initialProfile && (
-            <span className="rounded-full border border-white/10 bg-zinc-950 px-2.5 py-0.5 text-[11px] tabular-nums text-zinc-400">
+            <span className="rounded-full border border-white/[0.08] bg-[#141417] px-2.5 py-0.5 text-[11px] tabular-nums text-[#A3A3A8]">
               v{initialProfile.profile_version}
             </span>
           )}
         </div>
         <div className="grid gap-4 sm:grid-cols-3">
           <div>
-            <label className="mb-1.5 block text-xs font-medium text-zinc-300">Display Name *</label>
+            <label className="mb-1.5 block text-xs font-medium text-[#A3A3A8]">Display Name *</label>
             <input
               type="text"
               required
@@ -208,7 +208,7 @@ export function ProfileForm({
             />
           </div>
           <div>
-            <label className="mb-1.5 block text-xs font-medium text-zinc-300">
+            <label className="mb-1.5 block text-xs font-medium text-[#A3A3A8]">
               Passport Nationality
             </label>
             <select
@@ -225,7 +225,7 @@ export function ProfileForm({
             </select>
           </div>
           <div>
-            <label className="mb-1.5 block text-xs font-medium text-zinc-300">
+            <label className="mb-1.5 block text-xs font-medium text-[#A3A3A8]">
               Country of Residence
             </label>
             <select
@@ -244,11 +244,11 @@ export function ProfileForm({
         </div>
       </section>
 
-      <section className="rounded-2xl border border-white/10 bg-[#111114] p-6 shadow-[0_1px_0_0_rgba(255,255,255,0.04)_inset]">
-        <h2 className="mb-4 text-sm font-semibold text-zinc-100">Academic Profile &amp; Targets</h2>
+      <section className="rounded-2xl border border-white/[0.06] bg-[#18181B] p-5 sm:p-6">
+        <h2 className="mb-4 text-sm font-semibold text-[#F5F2EB]">Academic Profile &amp; Targets</h2>
         <div className="grid gap-4 sm:grid-cols-3">
           <div>
-            <label className="mb-1.5 block text-xs font-medium text-zinc-300">
+            <label className="mb-1.5 block text-xs font-medium text-[#A3A3A8]">
               Current Degree Level
             </label>
             <select
@@ -265,7 +265,7 @@ export function ProfileForm({
             </select>
           </div>
           <div>
-            <label className="mb-1.5 block text-xs font-medium text-zinc-300">
+            <label className="mb-1.5 block text-xs font-medium text-[#A3A3A8]">
               Current Degree Name
             </label>
             <input
@@ -277,7 +277,7 @@ export function ProfileForm({
             />
           </div>
           <div>
-            <label className="mb-1.5 block text-xs font-medium text-zinc-300">
+            <label className="mb-1.5 block text-xs font-medium text-[#A3A3A8]">
               Current Institution
             </label>
             <input
@@ -289,7 +289,7 @@ export function ProfileForm({
             />
           </div>
           <div>
-            <label className="mb-1.5 block text-xs font-medium text-zinc-300">GPA / Grade</label>
+            <label className="mb-1.5 block text-xs font-medium text-[#A3A3A8]">GPA / Grade</label>
             <input
               type="number"
               step="0.01"
@@ -299,7 +299,7 @@ export function ProfileForm({
             />
           </div>
           <div>
-            <label className="mb-1.5 block text-xs font-medium text-zinc-300">Scale Min</label>
+            <label className="mb-1.5 block text-xs font-medium text-[#A3A3A8]">Scale Min</label>
             <input
               type="number"
               step="0.01"
@@ -310,7 +310,7 @@ export function ProfileForm({
             />
           </div>
           <div>
-            <label className="mb-1.5 block text-xs font-medium text-zinc-300">Scale Max</label>
+            <label className="mb-1.5 block text-xs font-medium text-[#A3A3A8]">Scale Max</label>
             <input
               type="number"
               step="0.01"
@@ -321,7 +321,7 @@ export function ProfileForm({
             />
           </div>
           <div>
-            <label className="mb-1.5 block text-xs font-medium text-zinc-300">Scale Label</label>
+            <label className="mb-1.5 block text-xs font-medium text-[#A3A3A8]">Scale Label</label>
             <input
               type="text"
               value={gpaScaleLabel}
@@ -331,7 +331,7 @@ export function ProfileForm({
             />
           </div>
           <div>
-            <label className="mb-1.5 block text-xs font-medium text-zinc-300">
+            <label className="mb-1.5 block text-xs font-medium text-[#A3A3A8]">
               Target Degree Level
             </label>
             <select
@@ -348,12 +348,12 @@ export function ProfileForm({
             </select>
           </div>
           <div className="flex items-end pb-2">
-            <label className="inline-flex cursor-pointer items-center gap-2 text-sm text-zinc-300">
+            <label className="inline-flex cursor-pointer items-center gap-2.5 text-sm text-[#F5F2EB]">
               <input
                 type="checkbox"
                 checked={gpaHigherIsBetter}
                 onChange={(e) => setGpaHigherIsBetter(e.target.checked)}
-                className="h-4 w-4 rounded border-white/20 bg-zinc-950 accent-indigo-500"
+                className="h-4 w-4 rounded border-white/20 bg-[#141417] accent-[#D47E52]"
               />
               Higher GPA is better
             </label>
@@ -361,7 +361,7 @@ export function ProfileForm({
         </div>
 
         <div className="mt-4">
-          <label className="mb-1.5 block text-xs font-medium text-zinc-300">
+          <label className="mb-1.5 block text-xs font-medium text-[#A3A3A8]">
             Target Fields (comma-separated)
           </label>
           <input
@@ -374,13 +374,13 @@ export function ProfileForm({
         </div>
       </section>
 
-      <section className="rounded-2xl border border-white/10 bg-[#111114] p-6 shadow-[0_1px_0_0_rgba(255,255,255,0.04)_inset]">
-        <h2 className="mb-4 text-sm font-semibold text-zinc-100">
+      <section className="rounded-2xl border border-white/[0.06] bg-[#18181B] p-5 sm:p-6">
+        <h2 className="mb-4 text-sm font-semibold text-[#F5F2EB]">
           English Proficiency &amp; Budget
         </h2>
         <div className="grid gap-4 sm:grid-cols-4">
           <div>
-            <label className="mb-1.5 block text-xs font-medium text-zinc-300">English Test</label>
+            <label className="mb-1.5 block text-xs font-medium text-[#A3A3A8]">English Test</label>
             <select
               value={englishTestType}
               onChange={(e) => setEnglishTestType(e.target.value)}
@@ -395,7 +395,7 @@ export function ProfileForm({
             </select>
           </div>
           <div>
-            <label className="mb-1.5 block text-xs font-medium text-zinc-300">Overall Score</label>
+            <label className="mb-1.5 block text-xs font-medium text-[#A3A3A8]">Overall Score</label>
             <input
               type="number"
               step="0.5"
@@ -405,7 +405,7 @@ export function ProfileForm({
             />
           </div>
           <div>
-            <label className="mb-1.5 block text-xs font-medium text-zinc-300">Test Date</label>
+            <label className="mb-1.5 block text-xs font-medium text-[#A3A3A8]">Test Date</label>
             <input
               type="date"
               value={englishTestDate}
@@ -414,7 +414,7 @@ export function ProfileForm({
             />
           </div>
           <div>
-            <label className="mb-1.5 block text-xs font-medium text-zinc-300">Valid Until</label>
+            <label className="mb-1.5 block text-xs font-medium text-[#A3A3A8]">Valid Until</label>
             <input
               type="date"
               value={englishValidUntil}
@@ -423,7 +423,7 @@ export function ProfileForm({
             />
           </div>
           <div>
-            <label className="mb-1.5 block text-xs font-medium text-zinc-300">
+            <label className="mb-1.5 block text-xs font-medium text-[#A3A3A8]">
               Max Annual Tuition
             </label>
             <input
@@ -436,7 +436,7 @@ export function ProfileForm({
             />
           </div>
           <div>
-            <label className="mb-1.5 block text-xs font-medium text-zinc-300">
+            <label className="mb-1.5 block text-xs font-medium text-[#A3A3A8]">
               Monthly Living Budget
             </label>
             <input
@@ -449,7 +449,7 @@ export function ProfileForm({
             />
           </div>
           <div>
-            <label className="mb-1.5 block text-xs font-medium text-zinc-300">
+            <label className="mb-1.5 block text-xs font-medium text-[#A3A3A8]">
               Budget Currency (ISO)
             </label>
             <input
@@ -462,7 +462,7 @@ export function ProfileForm({
             />
           </div>
           <div>
-            <label className="mb-1.5 block text-xs font-medium text-zinc-300">
+            <label className="mb-1.5 block text-xs font-medium text-[#A3A3A8]">
               Reference Currency *
             </label>
             <input
@@ -482,7 +482,7 @@ export function ProfileForm({
         <button
           type="submit"
           disabled={saving}
-          className="inline-flex items-center gap-2 rounded-xl bg-zinc-100 px-5 py-2.5 text-sm font-medium text-zinc-950 transition hover:bg-white disabled:opacity-50"
+          className="inline-flex min-h-[44px] items-center gap-2 rounded-full bg-[#D47E52] px-6 py-2.5 text-sm font-semibold text-[#111113] transition hover:bg-[#E08B60] disabled:opacity-50"
         >
           <Save className="h-4 w-4" />
           {saving ? "Saving..." : "Save Profile"}

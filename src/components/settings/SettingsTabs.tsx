@@ -16,14 +16,14 @@ export function SettingsTabs({
 
   return (
     <div className="space-y-6">
-      <div className="inline-flex rounded-xl border border-white/10 bg-[#111114] p-1">
+      <div className="inline-flex rounded-full border border-white/[0.06] bg-[#141417] p-1">
         <button
           type="button"
           onClick={() => setTab("profile")}
-          className={`inline-flex items-center gap-2 rounded-lg px-4 py-2 text-xs font-medium transition ${
+          className={`inline-flex min-h-[40px] items-center gap-2 rounded-full px-5 py-1.5 text-xs transition ${
             tab === "profile"
-              ? "bg-white/[0.1] text-zinc-100 shadow-2xs"
-              : "text-zinc-400 hover:text-zinc-200"
+              ? "bg-[#D47E52] font-semibold text-[#111113]"
+              : "font-medium text-[#A3A3A8] hover:text-[#F5F2EB]"
           }`}
         >
           <UserCircle2 className="h-4 w-4" />
@@ -33,15 +33,21 @@ export function SettingsTabs({
         <button
           type="button"
           onClick={() => setTab("documents")}
-          className={`inline-flex items-center gap-2 rounded-lg px-4 py-2 text-xs font-medium transition ${
+          className={`inline-flex min-h-[40px] items-center gap-2 rounded-full px-5 py-1.5 text-xs transition ${
             tab === "documents"
-              ? "bg-white/[0.1] text-zinc-100 shadow-2xs"
-              : "text-zinc-400 hover:text-zinc-200"
+              ? "bg-[#D47E52] font-semibold text-[#111113]"
+              : "font-medium text-[#A3A3A8] hover:text-[#F5F2EB]"
           }`}
         >
           <FileText className="h-4 w-4" />
           Documents
-          <span className="rounded-full bg-white/[0.08] px-1.5 py-0.5 text-[10px] tabular-nums text-zinc-300">
+          <span
+            className={`rounded-full px-2 py-0.5 text-[10px] tabular-nums ${
+              tab === "documents"
+                ? "bg-[#111113]/15 text-[#111113]"
+                : "bg-[#232327] text-[#A3A3A8]"
+            }`}
+          >
             {documentsCount}
           </span>
         </button>

@@ -1,6 +1,8 @@
 "use server";
 
+import { after } from "next/server";
 import type { Database } from "@/lib/db/types";
+import { ensureCityCover, ensureUniversityCover } from "@/lib/media/fetch-cover";
 import {
   RemoveShortlistItemSchema,
   SetCityAndShortlistSchema,
@@ -90,6 +92,23 @@ export async function shortlistUniversity(
   safeRevalidate(`/universities/${universityId}`);
   safeRevalidate("/city-plans");
   safeRevalidate("/my-applications");
+
+  try {
+    after(async () => {
+      const { data: uniRow } = await ctx.supabase
+        .from("universities")
+        .select("city_id")
+        .eq("id", universityId)
+        .maybeSingle();
+
+      await Promise.allSettled([
+        ensureUniversityCover(ctx.supabase, universityId),
+        uniRow?.city_id ? ensureCityCover(ctx.supabase, uniRow.city_id) : Promise.resolve(),
+      ]);
+    });
+  } catch {
+    // Ignore when called outside a Next.js request scope (e.g. unit tests)
+  }
 
   return {
     ok: true,
