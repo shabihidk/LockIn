@@ -11,9 +11,11 @@
     "test": "vitest run",
     "seed:universities": "node --max-old-space-size=4096 ./node_modules/tsx/dist/cli.mjs scripts/seed-universities.ts",
     "db:migrate": "tsx scripts/run-sql.ts supabase/migrations/0001_initial_schema.sql",
-    "db:test:rls": "tsx scripts/run-sql.ts supabase/tests/rls_and_triggers.sql"
+    "db:test:rls": "tsx scripts/run-sql.ts supabase/tests/rls_and_triggers.sql",
+    "db:test:ai-quota": "tsx scripts/run-sql.ts supabase/tests/ai_quota.sql"
   },
   "dependencies": {
+    "@google/genai": "^3.7.0",
     "@supabase/ssr": "^0.6.1",
     "@supabase/supabase-js": "^2.49.4",
     "lucide-react": "^0.511.0",

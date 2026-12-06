@@ -1,22 +1,26 @@
 import { redirect } from "next/navigation";
 import { DocumentsVault } from "@/components/settings/DocumentsVault";
 import { ProfileForm } from "@/components/settings/ProfileForm";
+import { QuotaMeter } from "@/components/settings/QuotaMeter";
 import { SettingsTabs } from "@/components/settings/SettingsTabs";
 import { EmptyNull } from "@/components/ui/EmptyNull";
+import { fetchQuotaSnapshot } from "@/lib/ai/runner";
 import { requireAllowedUser } from "@/lib/supabase/server";
 
 export default async function SettingsPage() {
   const auth = await requireAllowedUser();
   if (!auth.ok) redirect("/login");
 
-  const [{ data: profiles }, { data: countries }, { data: docs }] = await Promise.all([
-    auth.supabase.from("user_profiles").select("*"),
-    auth.supabase.from("countries").select("id, name").order("name", { ascending: true }),
-    auth.supabase
-      .from("user_documents")
-      .select("*")
-      .order("created_at", { ascending: false }),
-  ]);
+  const [{ data: profiles }, { data: countries }, { data: docs }, quota] =
+    await Promise.all([
+      auth.supabase.from("user_profiles").select("*"),
+      auth.supabase.from("countries").select("id, name").order("name", { ascending: true }),
+      auth.supabase
+        .from("user_documents")
+        .select("*")
+        .order("created_at", { ascending: false }),
+      fetchQuotaSnapshot(auth.supabase),
+    ]);
 
   const myProfile = profiles?.find((p) => p.user_id === auth.user.id) ?? null;
   const partnerProfile = profiles?.find((p) => p.user_id !== auth.user.id) ?? null;
@@ -122,6 +126,8 @@ export default async function SettingsPage() {
           </dl>
         )}
       </section>
+
+      <QuotaMeter quota={quota} variant="card" />
     </div>
   );
 

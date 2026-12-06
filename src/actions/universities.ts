@@ -1,6 +1,7 @@
 "use server";
 
-import type { Database, Json } from "@/lib/db/types";
+import type { Database, Json, LinkStatus } from "@/lib/db/types";
+import { validateAdmissionsUrl } from "@/lib/url/validator";
 import {
   AddCustomProgramSchema,
   CreateManualUniversitySchema,
@@ -533,4 +534,131 @@ export async function updateManualField(
   }
   safeRevalidate("/city-plans");
   return { ok: true, data: { id: recordId } };
+}
+
+const RevalidateUrlSchema = z
+  .object({
+    table: z.enum(["universities", "university_programs", "user_applications"]),
+    recordId: z.string().uuid(),
+    column: z.enum(["admissions_url", "program_url", "portal_url"]),
+  })
+  .strict();
+
+export async function revalidateUrl(
+  rawInput: unknown
+): Promise<ActionResult<{ status: LinkStatus; finalUrl: string | null }>> {
+  const parsed = RevalidateUrlSchema.safeParse(rawInput);
+  if (!parsed.success) {
+    return {
+      ok: false,
+      code: "VALIDATION_ERROR",
+      message: parsed.error.issues[0]?.message ?? "Invalid URL revalidation request.",
+    };
+  }
+
+  const ctx = await getAuthedContext();
+  if (!ctx.ok) return ctx.error;
+
+  const { table, recordId, column } = parsed.data;
+  const nowIso = new Date().toISOString();
+
+  if (table === "universities" && column === "admissions_url") {
+    const { data: uni, error } = await ctx.supabase
+      .from("universities")
+      .select("id, admissions_url, domains, website_url")
+      .eq("id", recordId)
+      .maybeSingle();
+
+    if (error || !uni) {
+      return { ok: false, code: "NOT_FOUND", message: "University not found." };
+    }
+
+    const domainSet = new Set(uni.domains);
+    const webHost = extractDomain(uni.website_url);
+    if (webHost) domainSet.add(webHost);
+
+    const check = await validateAdmissionsUrl(uni.admissions_url, Array.from(domainSet));
+    await ctx.supabase
+      .from("universities")
+      .update({
+        admissions_url_status: check.status,
+        admissions_url_checked_at: nowIso,
+      })
+      .eq("id", uni.id);
+
+    safeRevalidate(`/universities/${uni.id}`);
+    return { ok: true, data: { status: check.status, finalUrl: check.finalUrl } };
+  }
+
+  if (table === "university_programs" && column === "program_url") {
+    const { data: prog, error } = await ctx.supabase
+      .from("university_programs")
+      .select("id, university_id, program_url, universities(domains, website_url)")
+      .eq("id", recordId)
+      .maybeSingle();
+
+    if (error || !prog) {
+      return { ok: false, code: "NOT_FOUND", message: "Program not found." };
+    }
+
+    const uniRel = prog.universities as unknown as {
+      domains?: string[];
+      website_url?: string | null;
+    } | null;
+    const domainSet = new Set(uniRel?.domains ?? []);
+    const webHost = extractDomain(uniRel?.website_url);
+    if (webHost) domainSet.add(webHost);
+
+    const check = await validateAdmissionsUrl(prog.program_url, Array.from(domainSet));
+    await ctx.supabase
+      .from("university_programs")
+      .update({ program_url_status: check.status })
+      .eq("id", prog.id);
+
+    safeRevalidate(`/universities/${prog.university_id}`);
+    return { ok: true, data: { status: check.status, finalUrl: check.finalUrl } };
+  }
+
+  if (table === "user_applications" && (column === "program_url" || column === "portal_url")) {
+    const { data: app, error } = await ctx.supabase
+      .from("user_applications")
+      .select("id, user_id, program_url, portal_url, shortlist_items(universities(domains, website_url))")
+      .eq("id", recordId)
+      .eq("user_id", ctx.user.id)
+      .maybeSingle();
+
+    if (error || !app) {
+      return { ok: false, code: "NOT_FOUND", message: "Application track not found." };
+    }
+
+    const slRel = app.shortlist_items as unknown as {
+      universities?: { domains?: string[]; website_url?: string | null } | null;
+    } | null;
+    const domainSet = new Set(slRel?.universities?.domains ?? []);
+    const webHost = extractDomain(slRel?.universities?.website_url);
+    if (webHost) domainSet.add(webHost);
+
+    const targetUrl = column === "program_url" ? app.program_url : app.portal_url;
+    const check = await validateAdmissionsUrl(targetUrl, Array.from(domainSet));
+    const statusUpdate =
+      column === "program_url"
+        ? { program_url_status: check.status }
+        : { portal_url_status: check.status };
+
+    await ctx.supabase
+      .from("user_applications")
+      .update(statusUpdate)
+      .eq("id", app.id)
+      .eq("user_id", ctx.user.id);
+
+    safeRevalidate("/my-applications");
+    safeRevalidate("/city-plans");
+    return { ok: true, data: { status: check.status, finalUrl: check.finalUrl } };
+  }
+
+  return {
+    ok: false,
+    code: "VALIDATION_ERROR",
+    message: `Column '${column}' is not valid for URL revalidation on ${table}.`,
+  };
 }

@@ -6,6 +6,7 @@ import { ExternalLink, GraduationCap, Plus } from "lucide-react";
 import { addCustomProgram } from "@/actions/universities";
 import { ToneBadge } from "@/components/ui/Badge";
 import { EmptyNull } from "@/components/ui/EmptyNull";
+import { LinkStatusBadge } from "@/components/university/LinkStatusBadge";
 import type { Database, DegreeLevel } from "@/lib/db/types";
 
 type ProgramRow = Database["public"]["Tables"]["university_programs"]["Row"];
@@ -25,9 +26,13 @@ const INPUT_CLASS =
 
 export function ProgramPicker({
   universityId,
+  universityName,
+  cityName,
   programs,
 }: {
   universityId: string;
+  universityName: string;
+  cityName?: string | null;
   programs: ProgramRow[];
 }) {
   const router = useRouter();
@@ -233,16 +238,28 @@ export function ProgramPicker({
                   />
                 </p>
               </div>
-              {p.program_url && (
-                <a
-                  href={p.program_url}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="inline-flex items-center gap-1 text-xs font-medium text-indigo-300 hover:underline"
-                >
-                  Program page <ExternalLink className="h-3.5 w-3.5" />
-                </a>
-              )}
+              <div className="flex flex-wrap items-center gap-2">
+                {p.program_url && (
+                  <a
+                    href={p.program_url}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="inline-flex items-center gap-1 text-xs font-medium text-indigo-300 hover:underline"
+                  >
+                    Program page <ExternalLink className="h-3.5 w-3.5" />
+                  </a>
+                )}
+                <LinkStatusBadge
+                  compact
+                  table="university_programs"
+                  recordId={p.id}
+                  column="program_url"
+                  url={p.program_url}
+                  status={p.program_url_status}
+                  universityName={universityName}
+                  cityName={cityName}
+                />
+              </div>
             </li>
           ))}
         </ul>

@@ -2,9 +2,10 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { Compass, Plus } from "lucide-react";
+import { Compass, Plus, Sparkles } from "lucide-react";
 import { shortlistUniversity } from "@/actions/shortlist";
 import { searchUniversities, type UniversitySearchResult } from "@/actions/universities";
+import { LookupDialog } from "./LookupDialog";
 import { ManualAddModal } from "./ManualAddModal";
 import { SearchBar } from "./SearchBar";
 import { SetCityDialog } from "./SetCityDialog";
@@ -25,6 +26,7 @@ export function DiscoverClient({
   const [shortlistingId, setShortlistingId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [manualOpen, setManualOpen] = useState(false);
+  const [lookupOpen, setLookupOpen] = useState(false);
   const [cityPrompt, setCityPrompt] = useState<{
     universityId: string;
     universityName: string;
@@ -82,14 +84,24 @@ export function DiscoverClient({
           </p>
         </div>
 
-        <button
-          type="button"
-          onClick={() => setManualOpen(true)}
-          className="inline-flex items-center gap-1.5 self-start rounded-xl border border-white/10 bg-white/[0.04] px-4 py-2 text-xs font-medium text-zinc-200 transition hover:bg-white/[0.08] sm:self-auto"
-        >
-          <Plus className="h-4 w-4" />
-          Add Custom University
-        </button>
+        <div className="flex flex-wrap items-center gap-2 self-start sm:self-auto">
+          <button
+            type="button"
+            onClick={() => setLookupOpen(true)}
+            className="inline-flex items-center gap-1.5 rounded-xl bg-indigo-500 px-4 py-2 text-xs font-medium text-white transition hover:bg-indigo-400"
+          >
+            <Sparkles className="h-4 w-4" />
+            Lookup Any University (AI)
+          </button>
+          <button
+            type="button"
+            onClick={() => setManualOpen(true)}
+            className="inline-flex items-center gap-1.5 rounded-xl border border-white/10 bg-white/[0.04] px-4 py-2 text-xs font-medium text-zinc-200 transition hover:bg-white/[0.08]"
+          >
+            <Plus className="h-4 w-4" />
+            Add Custom University
+          </button>
+        </div>
       </div>
 
       <SearchBar
@@ -130,14 +142,24 @@ export function DiscoverClient({
           <p className="mt-1 text-xs text-zinc-500">
             Try a broader keyword or add the university manually with zero external API calls.
           </p>
-          <button
-            type="button"
-            onClick={() => setManualOpen(true)}
-            className="mt-5 inline-flex items-center gap-1.5 rounded-xl bg-zinc-100 px-4 py-2 text-xs font-medium text-zinc-950 hover:bg-white"
-          >
-            <Plus className="h-3.5 w-3.5" />
-            Add Custom University
-          </button>
+          <div className="mt-5 flex flex-wrap justify-center gap-2">
+            <button
+              type="button"
+              onClick={() => setLookupOpen(true)}
+              className="inline-flex items-center gap-1.5 rounded-xl bg-indigo-500 px-4 py-2 text-xs font-medium text-white hover:bg-indigo-400"
+            >
+              <Sparkles className="h-3.5 w-3.5" />
+              Lookup with AI
+            </button>
+            <button
+              type="button"
+              onClick={() => setManualOpen(true)}
+              className="inline-flex items-center gap-1.5 rounded-xl bg-zinc-100 px-4 py-2 text-xs font-medium text-zinc-950 hover:bg-white"
+            >
+              <Plus className="h-3.5 w-3.5" />
+              Add Custom University
+            </button>
+          </div>
         </div>
       ) : (
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
@@ -151,6 +173,17 @@ export function DiscoverClient({
           ))}
         </div>
       )}
+
+      <LookupDialog
+        open={lookupOpen}
+        onClose={() => setLookupOpen(false)}
+        countries={countries}
+        onFound={(id) => {
+          router.push(`/universities/${id}`);
+          router.refresh();
+        }}
+        onSwitchToManual={() => setManualOpen(true)}
+      />
 
       <ManualAddModal
         open={manualOpen}

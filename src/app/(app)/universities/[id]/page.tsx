@@ -22,31 +22,45 @@ export default async function UniversityDetailPage({
     notFound();
   }
 
-  const [{ data: country }, { data: city }, { data: programs }, { data: shortlist }] =
-    await Promise.all([
-      auth.supabase
-        .from("countries")
-        .select("name")
-        .eq("id", university.country_id)
-        .maybeSingle(),
-      university.city_id
-        ? auth.supabase
-            .from("cities")
-            .select("name")
-            .eq("id", university.city_id)
-            .maybeSingle()
-        : Promise.resolve({ data: null }),
-      auth.supabase
-        .from("university_programs")
-        .select("*")
-        .eq("university_id", university.id)
-        .order("name", { ascending: true }),
-      auth.supabase
-        .from("shortlist_items")
-        .select("id")
-        .eq("university_id", university.id)
-        .maybeSingle(),
-    ]);
+  const [
+    { data: country },
+    { data: city },
+    { data: programs },
+    { data: shortlist },
+    { data: profiles },
+    { data: assessments },
+  ] = await Promise.all([
+    auth.supabase
+      .from("countries")
+      .select("name")
+      .eq("id", university.country_id)
+      .maybeSingle(),
+    university.city_id
+      ? auth.supabase
+          .from("cities")
+          .select("name")
+          .eq("id", university.city_id)
+          .maybeSingle()
+      : Promise.resolve({ data: null }),
+    auth.supabase
+      .from("university_programs")
+      .select("*")
+      .eq("university_id", university.id)
+      .order("name", { ascending: true }),
+    auth.supabase
+      .from("shortlist_items")
+      .select("id")
+      .eq("university_id", university.id)
+      .maybeSingle(),
+    auth.supabase
+      .from("user_profiles")
+      .select("*")
+      .order("display_name", { ascending: true }),
+    auth.supabase
+      .from("university_profile_assessments")
+      .select("*")
+      .eq("university_id", university.id),
+  ]);
 
   return (
     <UniversityDetailClient
@@ -55,6 +69,9 @@ export default async function UniversityDetailPage({
       cityName={city?.name ?? null}
       programs={programs ?? []}
       shortlistItemId={shortlist?.id ?? null}
+      profiles={profiles ?? []}
+      assessments={assessments ?? []}
+      currentUserId={auth.user.id}
     />
   );
 }

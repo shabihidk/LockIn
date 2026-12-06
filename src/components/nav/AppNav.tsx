@@ -10,6 +10,7 @@ import {
   Settings,
 } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
+import { QuotaMeter, type QuotaMeterData } from "@/components/settings/QuotaMeter";
 import { useRealtimeStatus } from "@/components/ui/RealtimeProvider";
 
 const NAV_ITEMS = [
@@ -29,9 +30,11 @@ function getInitials(name: string): string {
 export function AppNav({
   displayName,
   email,
+  quota,
 }: {
   displayName: string;
   email: string;
+  quota?: QuotaMeterData | null;
 }) {
   const pathname = usePathname();
   const router = useRouter();
@@ -103,6 +106,7 @@ export function AppNav({
         </nav>
 
         <div className="space-y-3 border-t border-white/10 p-4">
+          <QuotaMeter quota={quota ?? null} variant="sidebar" />
           <div className="flex items-center gap-2 rounded-lg border border-white/10 bg-[#111114] px-3 py-1.5 text-[11px] text-zinc-400">
             <span className={`h-2 w-2 shrink-0 rounded-full ${realtimePill.dot}`} />
             <span className="truncate">{realtimePill.text}</span>
